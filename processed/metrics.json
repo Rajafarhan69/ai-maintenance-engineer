@@ -1,0 +1,116 @@
+{
+  "task": "Will this machine fail in the next 24 hours? (and which component)",
+  "train_period": "2015-01-08 to 2015-07-31",
+  "valid_period": "2015-08-01 to 2015-09-30",
+  "test_period": "2015-10-01 to 2016-01-01",
+  "rows": {
+    "train": 164000,
+    "valid": 48800,
+    "test": 73900
+  },
+  "positives_test": 1521,
+  "binary_at_red": {
+    "threshold": 0.69,
+    "precision": 0.9683,
+    "recall": 0.9829,
+    "f1": 0.9755,
+    "confusion_matrix": [
+      [
+        72330,
+        49
+      ],
+      [
+        26,
+        1495
+      ]
+    ]
+  },
+  "binary_at_yellow": {
+    "threshold": 0.34,
+    "precision": 0.9514,
+    "recall": 0.9901,
+    "f1": 0.9704,
+    "confusion_matrix": [
+      [
+        72302,
+        77
+      ],
+      [
+        15,
+        1506
+      ]
+    ]
+  },
+  "roc_auc": 0.9998,
+  "pr_auc": 0.995,
+  "component_accuracy_on_failures": 0.956,
+  "per_class": {
+    "none": {
+      "precision": 0.9996958595424068,
+      "recall": 0.9990881332983323,
+      "f1-score": 0.9993919040313999,
+      "support": 72379.0
+    },
+    "comp1": {
+      "precision": 0.8414985590778098,
+      "recall": 0.9449838187702265,
+      "f1-score": 0.8902439024390244,
+      "support": 309.0
+    },
+    "comp2": {
+      "precision": 0.9499217527386542,
+      "recall": 0.9869918699186991,
+      "f1-score": 0.9681020733652312,
+      "support": 615.0
+    },
+    "comp3": {
+      "precision": 0.9473684210526315,
+      "recall": 0.9629629629629629,
+      "f1-score": 0.9551020408163265,
+      "support": 243.0
+    },
+    "comp4": {
+      "precision": 0.9668674698795181,
+      "recall": 0.9067796610169492,
+      "f1-score": 0.9358600583090378,
+      "support": 354.0
+    },
+    "accuracy": 0.9982002706359946,
+    "macro avg": {
+      "precision": 0.941070412458204,
+      "recall": 0.9601612891934339,
+      "f1-score": 0.949739995792204,
+      "support": 73900.0
+    },
+    "weighted avg": {
+      "precision": 0.9982908411523994,
+      "recall": 0.9982002706359946,
+      "f1-score": 0.9982251558785079,
+      "support": 73900.0
+    }
+  },
+  "thresholds": {
+    "yellow": 0.34,
+    "red": 0.69
+  },
+  "best_iteration": 186,
+  "failure_events_test": 171,
+  "failure_events_caught": 171,
+  "avg_warning_hours": 20.7,
+  "full_system_at_red": {
+    "threshold": 0.69,
+    "precision": 0.9664,
+    "recall": 0.9836,
+    "f1": 0.9749,
+    "confusion_matrix": [
+      [
+        72327,
+        52
+      ],
+      [
+        25,
+        1496
+      ]
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "features": [
+    "volt",
+    "rotate",
+    "pressure",
+    "vibration",
+    "volt_3h",
+    "rotate_3h",
+    "pressure_3h",
+    "vibration_3h",
+    "volt_24h",
+    "rotate_24h",
+    "pressure_24h",
+    "vibration_24h",
+    "volt_7d",
+    "rotate_7d",
+    "pressure_7d",
+    "vibration_7d",
+    "volt_std24h",
+    "rotate_std24h",
+    "pressure_std24h",
+    "vibration_std24h",
+    "volt_chg24h",
+    "rotate_chg24h",
+    "pressure_chg24h",
+    "vibration_chg24h",
+    "error1_24h",
+    "error2_24h",
+    "error3_24h",
+    "error4_24h",
+    "error5_24h",
+    "days_since_comp1",
+    "days_since_comp2",
+    "days_since_comp3",
+    "days_since_comp4",
+    "age",
+    "is_model1",
+    "is_model2",
+    "is_model3",
+    "is_model4"
+  ],
+  "classes": [
+    "none",
+    "comp1",
+    "comp2",
+    "comp3",
+    "comp4"
+  ],
+  "thresholds": {
+    "yellow": 0.34,
+    "red": 0.69
+  },
+  "horizon_hours": 24,
+  "limits": {
+    "volt": {
+      "red_low": 132.34,
+      "yellow_low": 143.36,
+      "yellow_high": 206.88,
+      "red_high": 231.45
+    },
+    "rotate": {
+      "red_low": 224.92,
+      "yellow_low": 310.19,
+      "yellow_high": 538.94,
+      "red_high": 581.78
+    },
+    "pressure": {
+      "red_low": 75.42,
+      "yellow_low": 82.23,
+      "yellow_high": 136.28,
+      "red_high": 166.19
+    },
+    "vibration": {
+      "red_low": 27.58,
+      "yellow_low": 31.02,
+      "yellow_high": 56.05,
+      "red_high": 65.18
+    }
+  }
+}

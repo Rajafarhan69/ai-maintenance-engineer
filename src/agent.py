@@ -1,0 +1,172 @@
+"""The AI Maintenance Engineer: technician question -> repair steps with manual page references.
+
+Flow (2 small LLM calls, ~0.2 US cents on Gemini Flash-Lite):
+  1. understand: detect language, translate the problem into an English search query,
+     pick out the machine number and the likely component.
+  2. retrieve:   manual chunks (hybrid vector + keyword search) + repair history + live
+     machine status.
+  3. answer:     repair steps in the technician's own language, citing only retrieved pages.
+If both LLM providers fail, an offline answer is built straight from the manual tables.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from . import llm
+from .history import extract_machine_id, history_summary, search_history
+from .language import LANG_NAMES, detect_language, glossary_translate
+from .predictor import COMPONENT_INFO
+from .rag import Hit, get_search
+
+UNDERSTAND_SYSTEM = """You help a maintenance assistant in a Pakistani factory understand a technician's message.
+The message may be English, Urdu script, or Roman Urdu (Urdu written in English letters), often mixed with English technical words.
+Return ONLY JSON with keys:
+  "english": faithful English translation of the problem,
+  "search_query": short English query for searching motor/pump manuals' troubleshooting sections (symptoms, e.g. "motor overheats while running noisy operation"),
+  "machine_id": integer machine number if mentioned else null,
+  "component": one of "comp1","comp2","comp3","comp4" or null. comp1 = electrical supply / motor winding (voltage, overheating, breaker trips), comp2 = rotor & bearings (noise, speed drop, hot bearings), comp3 = pump seal / pressure system (pressure, flow, leaks), comp4 = coupling & alignment (vibration),
+  "is_maintenance_question": true/false"""
+
+ANSWER_SYSTEM = """You are an experienced maintenance engineer helping a floor technician in a Pakistani factory.
+Use ONLY the manual excerpts and machine records provided. Never invent page numbers.
+Write for a technician on the shop floor: short, clear, numbered, practical steps, safety first.
+Reply language: {lang_rule}
+Return ONLY JSON with keys:
+  "answer": 1-2 sentence diagnosis in the reply language,
+  "steps": list of 3-7 repair steps in the reply language (each step one short sentence; put the page reference at the end like "(ABB manual p.20)"),
+  "citations": list of {{"manual": "<manual title exactly as given>", "page": <int>}} for the excerpts you actually used,
+  "history_note": one sentence in the reply language about this machine's past repairs if records are given, else "",
+  "likely_component": "comp1".."comp4" or null,
+  "priority": "P1 - Critical" | "P2 - High" | "P3 - Normal",
+  "safety": one short safety warning in the reply language"""
+
+LANG_RULES = {
+    "english": "English.",
+    "urdu": "Urdu in Urdu script (اردو). Keep technical words like motor, bearing, coupling in Urdu script or English as technicians say them.",
+    "roman_urdu": "Roman Urdu (Urdu written in English letters, like 'motor ka load kam karein'). Do NOT use Urdu script. Keep technical words in English.",
+}
+
+
+@dataclass
+class Answer:
+    question: str
+    language: str
+    english: str
+    answer: str
+    steps: list[str]
+    citations: list[dict]
+    history_note: str = ""
+    history_lines: list[str] = field(default_factory=list)
+    likely_component: str | None = None
+    priority: str = "P3 - Normal"
+    safety: str = ""
+    machine_id: int | None = None
+    machine_status: dict | None = None
+    sources: list[Hit] = field(default_factory=list)
+    provider: str = ""
+    cost_usd: float = 0.0
+    offline: bool = False
+
+
+def understand(question: str, language: str) -> tuple[dict, float, str]:
+    if language == "english":
+        base = {"english": question, "search_query": question,
+                "machine_id": extract_machine_id(question), "component": None,
+                "is_maintenance_question": True}
+    else:
+        base = {"english": glossary_translate(question), "search_query": glossary_translate(question),
+                "machine_id": extract_machine_id(question), "component": None,
+                "is_maintenance_question": True}
+    try:
+        r = llm.generate(UNDERSTAND_SYSTEM, f"Technician message:\n{question}", json_mode=True, max_tokens=300)
+        data = llm.parse_json(r.text)
+        for k in base:
+            if data.get(k) not in (None, ""):
+                base[k] = data[k]
+        if base["machine_id"] is not None:
+            base["machine_id"] = int(base["machine_id"])
+        return base, r.cost_usd, r.provider
+    except Exception:
+        return base, 0.0, ""
+
+
+def _format_sources(hits: list[Hit]) -> str:
+    return "\n\n".join(f"[{h.manual} | page {h.page}]\n{h.text}" for h in hits)
+
+
+def offline_answer(language: str, hits: list[Hit]) -> tuple[str, list[str], list[dict]]:
+    """No LLM available: list the causes/fixes from the best troubleshooting table."""
+    steps, cites = [], []
+    for h in hits:
+        pairs = re.findall(r"- Cause: (.+?) -> Fix: (.+)", h.text)
+        for cause, fix in pairs[:5]:
+            steps.append(f"{fix.strip()} — if cause: {cause.strip()} ({h.manual} p.{h.page})")
+        if pairs:
+            cites.append({"manual": h.manual, "page": h.page})
+        if len(steps) >= 5:
+            break
+    if not steps and hits:
+        steps = [f"See {hits[0].manual}, page {hits[0].page}: {hits[0].text[:300]}"]
+        cites = [{"manual": hits[0].manual, "page": hits[0].page}]
+    head = {"english": "AI service is busy, showing the manual's troubleshooting table directly:",
+            "roman_urdu": "AI abhi busy hai, manual ki troubleshooting table yeh kehti hai:",
+            "urdu": "اے آئی ابھی مصروف ہے، مینوئل کی ٹربل شوٹنگ ٹیبل یہ کہتی ہے:"}[language]
+    return head, steps, cites
+
+
+def ask(question: str, machine_id: int | None = None, machine_status: dict | None = None,
+        history_before=None) -> Answer:
+    language = detect_language(question)
+    info, cost1, prov1 = understand(question, language)
+    mid = machine_id if machine_id is not None else info.get("machine_id")
+
+    search = get_search()
+    hits = search.search(info["search_query"], k=5)
+    # Also search with the raw English translation; merge without duplicates.
+    if info["english"] != info["search_query"]:
+        for h in search.search(info["english"], k=3):
+            if all((h.manual, h.page, h.text[:50]) != (x.manual, x.page, x.text[:50]) for x in hits):
+                hits.append(h)
+    hits = sorted(hits, key=lambda h: -h.score)[:6]
+
+    comp = info.get("component") if info.get("component") in COMPONENT_INFO else None
+    hist_lines: list[str] = []
+    if mid is not None:
+        hist_lines = history_summary(int(mid), comp, history_before)
+    else:
+        hist_lines = search_history(question + " " + info["english"], history_before)
+
+    context = [f"TECHNICIAN MESSAGE ({LANG_NAMES[language]}): {question}",
+               f"ENGLISH MEANING: {info['english']}"]
+    if machine_status:
+        context.append("LIVE MACHINE STATUS: " + "; ".join(f"{k}: {v}" for k, v in machine_status.items()))
+    if hist_lines:
+        context.append("MACHINE RECORDS:\n" + "\n".join(hist_lines))
+    context.append("MANUAL EXCERPTS:\n" + _format_sources(hits))
+    prompt = "\n\n".join(context)
+
+    try:
+        r = llm.generate(ANSWER_SYSTEM.format(lang_rule=LANG_RULES[language]), prompt,
+                         json_mode=True, max_tokens=1400)
+        data = llm.parse_json(r.text)
+        valid = {(h.manual, h.page) for h in hits}
+        cites = [c for c in data.get("citations", []) if (c.get("manual"), int(c.get("page", -1))) in valid]
+        if not cites and hits:
+            cites = [{"manual": hits[0].manual, "page": hits[0].page}]
+        steps = [str(s) for s in data.get("steps", []) if str(s).strip()]
+        return Answer(
+            question=question, language=language, english=info["english"],
+            answer=str(data.get("answer", "")), steps=steps, citations=cites,
+            history_note=str(data.get("history_note", "") or ""), history_lines=hist_lines,
+            likely_component=data.get("likely_component") or comp,
+            priority=data.get("priority") or "P3 - Normal", safety=str(data.get("safety", "") or ""),
+            machine_id=mid, machine_status=machine_status, sources=hits,
+            provider=r.provider or prov1, cost_usd=cost1 + r.cost_usd,
+        )
+    except Exception:
+        head, steps, cites = offline_answer(language, hits)
+        return Answer(question=question, language=language, english=info["english"], answer=head,
+                      steps=steps, citations=cites, history_lines=hist_lines, likely_component=comp,
+                      machine_id=mid, machine_status=machine_status, sources=hits,
+                      provider="offline (manual tables)", cost_usd=cost1, offline=True)

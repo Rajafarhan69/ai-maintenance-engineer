@@ -1,0 +1,16 @@
+# secrets
+.env
+.streamlit/secrets.toml
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# raw dataset (80 MB, downloaded by scripts/train.py)
+data/
+
+# runtime state (work orders, alert log, LLM spend)
+state/
+.claude/
