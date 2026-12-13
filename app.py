@@ -17,9 +17,16 @@ import streamlit as st
 if __name__ == "__main__":
     # Plain script run (Streamlit Cloud): add the web app at /ui/ to the running server, then show the
     # original Streamlit interface here. If adding fails, the classic interface still works.
-    from server.api import attach_to_streamlit
+    try:
+        import importlib
 
-    attach_to_streamlit()
+        import server.api as _api
+
+        if not hasattr(_api, "attach_to_streamlit"):  # code updated in a running process: reload it
+            _api = importlib.reload(_api)
+        _api.attach_to_streamlit()
+    except Exception:  # never let the web app stop the classic page from loading
+        pass
     runpy.run_path(str(Path(__file__).with_name("classic_app.py")), run_name="__main__")
 else:
     # Imported by `streamlit run` as an ASGI app: web interface + API + classic UI.
