@@ -1,4 +1,4 @@
-# Container for Hugging Face Spaces (Docker SDK) or any Docker host.
+# Container for any Docker host (Render, Railway, a factory server, Hugging Face Spaces PRO).
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/home/user/.cache/huggingface
@@ -6,11 +6,9 @@ ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/home/user/.cache/huggingface
 RUN useradd -m -u 1000 user
 WORKDIR /home/user/app
 
-# CPU-only PyTorch keeps the image small (no GPU needed).
+# requirements.txt pins a CPU-only PyTorch on Linux, which keeps the image small (no GPU needed).
 COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install -r requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY --chown=user . .
 USER user
