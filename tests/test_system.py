@@ -129,3 +129,14 @@ def test_agent_answers_in_same_language_with_page(q, lang):
     a = ask(q)
     assert a.language == lang and a.steps and a.citations
     assert all(isinstance(c["page"], int) for c in a.citations)
+
+
+def test_sample_csv_for_judges_turns_red():
+    """docs/sample_new_rows.csv (linked in the README) must keep giving a red coupling result."""
+    from pathlib import Path
+    rows = pd.read_csv(Path(__file__).resolve().parents[1] / "docs" / "sample_new_rows.csv")
+    res = live_predict(rows)
+    row = res[res.updated_by_new_rows].iloc[0]
+    assert row.machineID == 24
+    assert row.status == "red"
+    assert row.likely_component == "comp4"

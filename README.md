@@ -55,6 +55,7 @@ confusion matrix and per-part scores, is on the app's **📊 Accuracy report** p
 - ✅ Accuracy report: precision, recall, F1, confusion matrix, per-component scores, warning lead time
 - ✅ Live deployment (Hugging Face Spaces)
 - ✅ **Judge test page:** type or upload new sensor rows and get an instant prediction, work order and alert
+  (try [`docs/sample_new_rows.csv`](docs/sample_new_rows.csv): 4 hours of rising vibration on machine 24, which turns 🔴 for the coupling)
 
 ## Architecture
 
