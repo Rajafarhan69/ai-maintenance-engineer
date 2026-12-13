@@ -14,7 +14,7 @@ This project is an **AI employee for the maintenance team** that does three jobs
 | 🗣️ **Guides the technician** | The technician asks in **English, Urdu or Roman Urdu**, by **text or voice** (*"motor bohat garam ho rahi hai aur awaaz aa rahi hai"*). Repair steps come back **in the same language**, with the **manual page number** and the machine's own repair history. |
 | 📋 **Does the paperwork** | Creates **work orders** (machine, problem, priority, steps, assigned technician) automatically and sends the supervisor a **Telegram alert** when a machine turns 🔴. |
 
-**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app, then press **✨ Open the new interface** at the top of the sidebar (direct link once the app is awake: https://ai-maintenance-engineer-pk.streamlit.app/~/+/ui/). The first visit can take a minute while the free server wakes up; the Streamlit page itself has every feature too.  
+**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app opens the new interface directly. The first visit can take a minute while the free server wakes up. The classic Streamlit page, with the same features, is at https://ai-maintenance-engineer-pk.streamlit.app/?classic=1  
 **Run locally:** `streamlit run app.py` opens the new interface; the classic Streamlit page is at `/classic`  
 **Demo video script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · **Pitch deck:** [docs/Pitch_Deck.pptx](docs/Pitch_Deck.pptx)
 
@@ -88,7 +88,7 @@ Web app (web/, plain HTML + JS, no build step) ──► JSON API (server/api.py
 
 | Folder / file | Purpose |
 |---|---|
-| `app.py` | Entry point: the web app and its API at `/ui/` (locally `/` redirects there, classic page at `/classic`); on Streamlit Cloud the classic page is the root and the web app is added at `/ui/` |
+| `app.py` | Entry point: the web app and its API at `/ui/` (locally `/` redirects there, classic page at `/classic`); on Streamlit Cloud the web app is added at `/ui/` and the main link forwards there (`?classic=1` keeps the classic page) |
 | `web/` | The web app: `index.html`, `app.js` (pages), `app.css` (design system), `i18n.js` (3 languages), `brand.js` (logo and Ustad) |
 | `server/api.py` | JSON API for the web app: fleet, machine, predict, ask, voice, work orders, alerts, accuracy |
 | `classic_app.py` | Original Streamlit interface (same features) |
