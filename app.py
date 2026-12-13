@@ -17,6 +17,7 @@ import streamlit as st
 if __name__ == "__main__":
     # Plain script run (Streamlit Cloud): add the web app at /ui/ to the running server, then show the
     # original Streamlit interface here. If adding fails, the classic interface still works.
+    attached = False
     try:
         import importlib
 
@@ -24,9 +25,30 @@ if __name__ == "__main__":
 
         if not hasattr(_api, "attach_to_streamlit"):  # code updated in a running process: reload it
             _api = importlib.reload(_api)
-        _api.attach_to_streamlit()
+        attached = bool(_api.attach_to_streamlit())
     except Exception:  # never let the web app stop the classic page from loading
         pass
+    # Visitors of the main link go straight to the new interface. "?classic=1" keeps the old page.
+    if attached and "classic" not in st.query_params:
+        import streamlit.components.v1 as components
+
+        components.html(
+            """<script>
+            try {
+              // Run in the Streamlit page itself (same origin), so the sandboxed iframe can't block it.
+              window.parent.eval("location.replace(new URL('ui/', location.href).href)");
+            } catch (e) {}
+            </script>""",
+            height=0,
+        )
+        st.markdown(
+            '<div style="text-align:center;margin-top:20vh;font-size:1.2rem">Opening the AI Maintenance '
+            'Engineer…<br><br><a href="ui/" target="_top" style="background:#004D4D;color:#34DCC7;'
+            'border-radius:99px;padding:12px 22px;font-weight:700;text-decoration:none">✨ Open the app</a>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        st.stop()
     runpy.run_path(str(Path(__file__).with_name("classic_app.py")), run_name="__main__")
 else:
     # Imported by `streamlit run` as an ASGI app: web interface + API + classic UI.
