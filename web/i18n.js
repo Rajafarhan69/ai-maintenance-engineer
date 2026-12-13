@@ -85,7 +85,7 @@ const S = {
   thinking_line: ['While it thinks, it reads 85 manual pages so you don\'t have to.', 'Sochte hue yeh 85 manual pages parhta hai, taake aap ko na parhne parein.', 'سوچتے ہوئے یہ 85 مینول صفحات پڑھتا ہے، تاکہ آپ کو نہ پڑھنے پڑیں۔'],
   reading: ['Reading the manuals…', 'Manuals parh raha hoon…', 'مینول پڑھ رہا ہوں…'],
   searched: ['Searched 85 manual pages', '85 manual pages dekhe', '85 مینول صفحات دیکھے'],
-  matched: ['{n} pages matched', '{n} pages mile', '{n} صفحات ملے'],
+  matched: ['Pages matched: {n}', 'Pages mile: {n}', 'ملنے والے صفحات: {n}'],
   answered_in: ['Answered in {l}', '{l} mein jawab', '{l} میں جواب'],
   offline: ['AI service is offline, so this answer comes straight from the manual pages.', 'AI service offline hai, is liye jawab seedha manual pages se hai.', 'AI سروس آف لائن ہے، اس لیے جواب سیدھا مینول صفحات سے ہے۔'],
   make_wo: ['Create work order', 'Work order banayein', 'ورک آرڈر بنائیں'],

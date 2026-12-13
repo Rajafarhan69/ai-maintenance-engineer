@@ -1,67 +1,86 @@
 # 3-minute demo video: script
 
 Record your screen (Windows: **Win + Alt + R** with Xbox Game Bar, or OBS) with the live app open at
-https://ai-maintenance-engineer-pk.streamlit.app. Speak slowly. The **[brackets]** say what to show on screen.
-Total is about 2:50.
+https://ai-maintenance-engineer-pk.streamlit.app (it opens the new interface). Speak slowly.
+**[Brackets]** say what to do on screen. Total is about 2:55.
+
+The order follows how judges mark: prediction (20), manual Q&A (20), Urdu/voice (10), automation (15),
+ease of use (15), impact (10).
 
 ---
 
-### 0:00 – 0:20 · Problem
-**[Sidebar visible, Fleet dashboard open]**
+### 0:00 – 0:15 · The problem
+**[Factory floor page. Don't click anything yet.]**
 
-> "Pakistan's textile, cement and food factories lose lakhs of rupees for every hour a motor or pump
-> breaks down. Repair knowledge lives in one or two senior technicians' heads, and the manuals are
-> 300-page English PDFs that nobody on the floor reads. We built an AI Maintenance Engineer that fixes
-> all three problems."
+> "Pakistani factories lose lakhs of rupees for every hour a motor or pump breaks down. The repair
+> know-how lives in one or two senior technicians' heads, and the manuals are long English PDFs. So we
+> built an AI maintenance engineer. Meet Ustad."
 
-### 0:20 – 0:55 · Predicts failures
-**[Point at the tiles: 4 red machines. Pick Machine 15 in the "Inspect machine" box.]**
+**[Hover over Ustad at the bottom left of the menu.]**
 
-> "Every one of 100 machines is scored every hour: will it fail in the next 24 hours? At this moment
-> 4 machines are red. Machine 15 has a 100% risk, and the likely part is the coupling and alignment.
-> And it explains *why*: vibration is up 36% in the last 24 hours, and error 5 appeared. Here is
-> its repair history."
+### 0:15 – 0:50 · It predicts failures (prediction: 20 marks)
+**[Point at the red beacons on the floor map, then at the "4 at risk" and "20.7h early warning" tiles.]**
 
-**[Open "Did the prediction come true?"]**
+> "This is the live factory floor: 100 machines in 5 bays. Every hour the AI scores each one: will it
+> fail in the next 24 hours? Right now four machines glow red."
 
-> "And this really happened. Machine 15 failed the next morning. On three months of data the model
-> never saw, it caught all 171 failures, on average 20 hours in advance."
+**[Click the red machine M15 on the map.]**
 
-### 0:55 – 1:35 · Urdu technician assistant
-**[Go to "Ask the AI engineer". Click the example "motor bohat garam ho rahi hai aur awaaz aa rahi hai". Click "Get repair steps".]**
+> "Machine 15. The AI says the coupling and alignment will fail, and it lights up that exact part. It
+> also explains why in plain words: vibration is above the danger limit, up 36% in a day, and error 5
+> appeared. Below is the machine's own repair history."
 
-> "A technician can ask in Roman Urdu, Urdu or English, by typing or by voice. 'Motor bohat garam ho
-> rahi hai aur awaaz aa rahi hai.' The answer comes back in Roman Urdu: step-by-step repairs, a safety
-> warning, and the exact page of the ABB motor manual, page 20."
+**[Scroll down and open "What really happened next".]**
 
-**[Optional: click the mic, say "پمپ سے پانی کم آ رہا ہے", show the Urdu answer citing Grundfos p.35.]**
+> "And it really happened. On three months of data the model never saw, it caught all 171 failures,
+> on average 20 hours before the breakdown."
 
-> "If I ask about machine 17, it also checks the repair history: comp2 bearings were replaced here before."
+### 0:50 – 1:35 · Ask in Urdu, by voice (Q&A: 20 marks + Urdu/voice: 10 marks)
+**[Press "Ask AI how to fix" on the machine page. Then clear the box and click the example
+"motor bohat garam ho rahi hai aur awaaz aa rahi hai". Press the arrow.]**
 
-### 1:35 – 2:15 · Live test + automation
-**[Go to "Test new sensor data". Choose "Vibration rising — coupling/alignment (machine 24)". Click Predict.]**
+> "A technician can ask in Roman Urdu, Urdu or English. While Ustad reads the manuals... the answer
+> comes back in Roman Urdu: a safety warning first, then the repair steps."
 
-> "Judges can type any new sensor readings. Vibration on machine 24 jumps to 72. The machine turns red
-> instantly, and the system automatically creates a work order: priority P1, fix within 4 hours, the
-> repair steps from the manual, and the right mechanical technician based on current workload. It also
-> sends the supervisor a Telegram alert."
+**[Point at the page chips and the "Sources" panel on the right. Click "Open manual page".]**
 
-**[Show the Telegram message on your phone if available. Then open "Work orders".]**
+> "Every step cites the exact page of the real ABB motor manual, and the manual opens on that page.
+> It only cites pages it actually read."
 
-### 2:15 – 2:40 · Accuracy
-**[Open "Accuracy report".]**
+**[Go back. Click the mic, say in Urdu: "پمپ سے پانی کم آ رہا ہے", click the mic again, press the arrow.]**
 
-> "Here's our accuracy report on unseen test months: precision 96.6%, recall 98.4%, F1 0.975, and the
-> right failing part identified 96% of the time."
+> "Voice works too: I just spoke Urdu, and the answer comes back in Urdu from the Grundfos pump manual."
 
-### 2:40 – 2:50 · Impact
-> "One avoided breakdown pays for this system many times over. Technicians get answers in their own
-> language, and every repair becomes searchable company knowledge. It runs on free tools at about
-> one rupee per question. Thank you!"
+### 1:35 – 2:15 · Automation (15 marks) + live test
+**[Open "Test new readings". Click "Vibration rising · machine 24". Press "Check these readings".]**
+
+> "Judges can type their own sensor readings or drop in a CSV. Vibration on machine 24 climbs to 72.
+> The AI turns it red at once, shows the danger line on the chart, and automatically writes a work order."
+
+**[Click the green "Work order ... made for ..." bar.]**
+
+> "Here's the ticket: priority P1, fix within 4 hours, assigned to the right mechanical technician
+> based on trade and workload, with the repair steps from the manual. The supervisor also gets a
+> Telegram alert."
+
+**[Tick the first step, then press "Start work".]**
+
+### 2:15 – 2:35 · Any language, any screen (ease of use: 15 marks)
+**[Click "اردو" in the language box. Show the floor page right-to-left. Then click "English" again.]**
+
+> "The whole site switches to Urdu or Roman Urdu with one click, and it works on a phone too."
+
+### 2:35 – 2:55 · Accuracy and impact (10 marks)
+**[Open "Accuracy".]**
+
+> "On unseen months: 96.6% precision, 98.4% recall, and the right part named 96% of the time. One avoided
+> breakdown pays for this many times over, it runs on free hosting at about one rupee per question,
+> and every repair becomes knowledge the whole team can use. Thank you."
 
 ---
 
-## Tips
-- Before recording, open each page once so it's warmed up (the first question loads the search model).
-- Zoom the browser to 110–125% so the text is readable in the video.
-- Keep the video under 3:00. Trim the start and end in the Windows **Clipchamp** app.
+## Before you record
+- Open the live link 2 minutes early and click through every page once, so everything is warm.
+- Use Chrome, zoom to 110%, and close other tabs. Allow the microphone when the browser asks.
+- If the voice step fails on the day, skip it and say "voice works the same way".
+- Keep it under 3:00. Trim the start and end in the Windows **Clipchamp** app.

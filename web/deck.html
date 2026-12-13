@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Maintenance Engineer · Pitch deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#004D4D;--teal:#007E7A;--sea:#00B3A6;--aqua:#34DCC7;--light:#A6F4EA;--mist:#E8FFFB;--red:#FF5B4A;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;--body:Manrope,system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000c0c;overflow:hidden;font-family:var(--body);color:var(--mist)}
+.viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.stage{position:relative;width:1920px;height:1080px;flex-shrink:0;overflow:hidden;transform-origin:center;
+  background:radial-gradient(120% 90% at 50% 118%,#00B3A6 0%,#007E7A 18%,#003A3A 42%,#001A1A 70%,#000F0F 100%)}
+/* dotted space grid */
+.stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(166,244,234,.16) 1.4px,transparent 1.6px);background-size:56px 56px;
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.6) 60%,transparent 85%);pointer-events:none}
+/* planet horizon */
+.planet{position:absolute;left:50%;top:860px;width:3000px;height:1400px;margin-left:-1500px;border-radius:50%;
+  background:radial-gradient(60% 40% at 50% 0%,#003636 0%,#001818 40%,#000C0C 100%);
+  box-shadow:0 -6px 0 rgba(166,244,234,.55),0 -30px 80px rgba(52,220,199,.55),0 -90px 220px rgba(0,179,166,.45),inset 0 30px 80px rgba(52,220,199,.25);
+  transition:top 1s var(--ease)}
+.stage[data-s="1"] .planet{top:1010px}.stage[data-s="2"] .planet{top:930px}.stage[data-s="3"] .planet{top:960px}.stage[data-s="4"] .planet{top:900px}
+/* glowing circuit line on the left */
+.rail{position:absolute;left:0;top:0;width:260px;height:1080px;pointer-events:none}
+.rail .node{animation:node 2.4s ease-in-out infinite}
+@keyframes node{0%,100%{r:9;opacity:1}50%{r:13;opacity:.75}}
+.rail .flow{stroke-dasharray:14 600;animation:flowdown 3.2s linear infinite}
+@keyframes flowdown{from{stroke-dashoffset:620}to{stroke-dashoffset:0}}
+/* header + footer */
+.brandbar{position:absolute;left:150px;top:54px;display:flex;align-items:center;gap:16px;font:700 22px var(--display);color:var(--mist);z-index:5}
+.brandbar small{display:block;font:600 15px var(--body);color:var(--light);letter-spacing:.06em}
+.count{position:absolute;right:70px;top:62px;font:800 18px var(--body);letter-spacing:.16em;color:var(--light);z-index:5}
+.count b{color:var(--aqua)}
+.dots{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:12px;z-index:5}
+.dots button{width:14px;height:14px;border-radius:99px;border:0;background:rgba(166,244,234,.3);cursor:pointer;transition:all .4s var(--ease);padding:0}
+.dots button.on{width:46px;background:var(--aqua);box-shadow:0 0 14px var(--aqua)}
+/* slides */
+.slide{position:absolute;inset:0;padding:150px 150px 120px 210px;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.slide.on{opacity:1;pointer-events:auto}
+.eyebrow{font:800 20px var(--body);letter-spacing:.22em;color:var(--aqua);text-transform:uppercase;margin-bottom:18px}
+h1,h2{font-family:var(--display);font-weight:800;letter-spacing:-.025em;margin:0;line-height:1.02;
+  background:linear-gradient(180deg,#FFFFFF 10%,#CFF7F0 55%,#7FD9CC 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:104px}h2{font-size:84px}
+.lead{font-size:30px;line-height:1.45;color:var(--light);max-width:1080px;margin-top:26px;font-weight:600}
+.glass{background:linear-gradient(180deg,rgba(232,255,251,.12),rgba(232,255,251,.04));border:1.5px solid rgba(166,244,234,.32);
+  border-radius:30px;backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 30px 60px rgba(0,0,0,.25)}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:16px 30px;border-radius:99px;font:700 28px var(--body);color:var(--mist);
+  background:linear-gradient(180deg,rgba(232,255,251,.14),rgba(232,255,251,.05));border:1.5px solid rgba(166,244,234,.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.2)}
+.pill i{width:12px;height:12px;border-radius:50%;background:var(--aqua);box-shadow:0 0 12px var(--aqua);flex-shrink:0}
+/* entrance animations, replayed each time a slide opens */
+.slide.on .in{animation:rise .8s var(--ease) both}
+.slide .in{opacity:0}
+@keyframes rise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+.d1{animation-delay:.12s!important}.d2{animation-delay:.24s!important}.d3{animation-delay:.36s!important}.d4{animation-delay:.48s!important}
+.d5{animation-delay:.6s!important}.d6{animation-delay:.72s!important}.d7{animation-delay:.84s!important}.d8{animation-delay:.96s!important}
+.d9{animation-delay:1.08s!important}.d10{animation-delay:1.2s!important}.d11{animation-delay:1.32s!important}.d12{animation-delay:1.44s!important}
+/* --- slide 1: problem */
+.pcards{display:grid;grid-template-columns:repeat(3,400px);gap:28px;margin-top:64px}
+.pcard{padding:30px 32px;display:flex;flex-direction:column;gap:14px}
+.pcard .ic{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:rgba(255,91,74,.16);border:1.5px solid rgba(255,138,122,.45)}
+.pcard .ic.aq{background:rgba(52,220,199,.14);border-color:rgba(52,220,199,.45)}
+.pcard b{font:700 32px var(--display);line-height:1.15;color:#fff}
+.pcard span{font-size:22px;line-height:1.5;color:var(--light);font-weight:600}
+.stopped{position:absolute;right:130px;top:105px;width:330px;height:240px}
+.stopped .ring{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:3px solid rgba(255,91,74,.7);animation:alarm 2s ease-out infinite}
+.stopped .ring.r2{animation-delay:1s}
+@keyframes alarm{from{transform:scale(.6);opacity:1}to{transform:scale(1.9);opacity:0}}
+/* --- slide 2: solution timeline */
+.tl{position:absolute;left:150px;right:120px;top:568px;height:360px}
+.tl svg{position:absolute;inset:0;overflow:visible}
+.tl .draw{stroke-dasharray:2600;stroke-dashoffset:2600}
+.slide.on .tl .draw{animation:drawline 2.2s .3s var(--ease) forwards}
+@keyframes drawline{to{stroke-dashoffset:0}}
+.step{position:absolute;width:300px;margin-left:-150px;text-align:center}
+.step b{display:block;font:700 34px var(--display);color:#fff}
+.step span{display:block;font-size:21px;line-height:1.45;color:var(--light);font-weight:600;margin-top:8px}
+.step .num{font:800 16px var(--body);letter-spacing:.2em;color:var(--aqua);margin-bottom:6px}
+.tnode{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--mist);box-shadow:0 0 0 6px rgba(52,220,199,.25),0 0 24px var(--aqua);opacity:0}
+.slide.on .tnode{animation:pop .5s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+/* --- slide 3: demo */
+.browser{position:absolute;left:210px;top:330px;width:1020px;height:620px;border-radius:26px;overflow:hidden;
+  border:1.5px solid rgba(166,244,234,.4);box-shadow:0 40px 90px rgba(0,0,0,.45),0 0 60px rgba(52,220,199,.25)}
+.browser .bar{height:46px;background:rgba(0,30,30,.9);display:flex;align-items:center;gap:10px;padding:0 18px}
+.browser .bar i{width:13px;height:13px;border-radius:50%;background:rgba(166,244,234,.35)}
+.browser .bar span{margin-left:16px;flex:1;height:28px;border-radius:99px;background:rgba(232,255,251,.08);font:600 15px var(--body);color:var(--light);display:flex;align-items:center;padding:0 16px}
+.browser .shots{position:relative;height:calc(100% - 46px);background:#E8FFFB}
+.browser img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top left;opacity:0;transition:opacity 1s ease}
+.browser img.on{opacity:1}
+.cursor{position:absolute;width:30px;height:30px;z-index:3;transition:left 1.2s var(--ease),top 1.2s var(--ease);filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.cursor .click{position:absolute;left:-14px;top:-14px;width:30px;height:30px;border-radius:50%;border:3px solid var(--aqua);opacity:0}
+.cursor.clicking .click{animation:clickring .6s ease-out}
+@keyframes clickring{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+.flow{position:absolute;left:1290px;top:330px;width:500px;display:flex;flex-direction:column;gap:16px}
+.fstep{display:flex;gap:18px;align-items:flex-start;padding:18px 22px;transition:all .5s var(--ease)}
+.fstep .n{width:44px;height:44px;flex-shrink:0;border-radius:14px;background:rgba(52,220,199,.18);border:1.5px solid rgba(52,220,199,.5);display:flex;align-items:center;justify-content:center;font:800 20px var(--display);color:var(--aqua)}
+.fstep b{display:block;font:700 25px var(--display);color:#fff}
+.fstep span{display:block;font-size:18px;color:var(--light);margin-top:4px;line-height:1.4;font-weight:600}
+.fstep.hot{background:linear-gradient(180deg,rgba(52,220,199,.26),rgba(52,220,199,.1));border-color:var(--aqua);transform:translateX(-8px)}
+.fstep.hot .n{background:var(--aqua);color:#002B2B}
+.live{position:absolute;left:1290px;top:880px;display:flex;align-items:center;gap:20px}
+.live .qr{width:120px;height:120px;border-radius:16px;background:#fff;padding:8px}
+.live b{display:block;font:700 26px var(--display);color:#fff}
+.live span{display:block;font:600 20px var(--body);color:var(--aqua);margin-top:4px}
+/* --- slide 4: tech */
+.chips{display:flex;flex-wrap:wrap;gap:20px;max-width:1320px;margin-top:50px}
+.chips .pill{font-size:26px;padding:14px 28px}
+.chips .pill small{font:600 18px var(--body);color:var(--light)}
+.flowchart{position:absolute;left:210px;right:150px;top:680px;height:250px}
+.lane{position:absolute;left:0;right:0;height:96px;display:flex;align-items:center;gap:0}
+.lane .lbl{width:170px;flex-shrink:0;font:800 16px var(--body);letter-spacing:.16em;color:var(--aqua)}
+.box{padding:14px 20px;border-radius:18px;font:700 20px var(--body);color:var(--mist);white-space:nowrap;
+  background:rgba(0,40,40,.7);border:1.5px solid rgba(166,244,234,.35)}
+.box.end{background:var(--aqua);color:#002B2B;border-color:var(--aqua)}
+.arrow{flex:1;min-width:26px;height:2px;margin:0 6px;background:linear-gradient(90deg,rgba(52,220,199,.2),var(--aqua));position:relative;overflow:hidden}
+.arrow::after{content:"";position:absolute;top:-3px;width:30px;height:8px;border-radius:9px;background:var(--mist);box-shadow:0 0 12px var(--aqua);animation:packet 2.4s linear infinite}
+@keyframes packet{from{left:-30px}to{left:100%}}
+/* --- slide 5: impact */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:56px;max-width:1360px}
+.stat{padding:30px 30px 26px}
+.stat .v{font:800 70px var(--display);line-height:1;letter-spacing:-.03em;color:var(--aqua);text-shadow:0 0 30px rgba(52,220,199,.45)}
+.stat .v small{font-size:40px}
+.stat b{display:block;font:700 24px var(--display);color:#fff;margin-top:14px}
+.stat span{display:block;font-size:18px;color:var(--light);margin-top:6px;line-height:1.4;font-weight:600}
+.wins{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:28px}
+.links{position:absolute;left:210px;bottom:100px;display:flex;gap:20px;z-index:3}
+.links .pill{font-size:23px}
+.spark{position:absolute;width:10px;height:10px;border-radius:3px;opacity:0;pointer-events:none}
+.slide.on .spark{animation:sparkle 2.6s ease-out infinite}
+@keyframes sparkle{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(260deg)}}
+/* --- Ustad: one character who moves through the whole deck */
+.ustad{position:absolute;z-index:6;transition:left 1.1s var(--ease),top 1.1s var(--ease),width 1.1s var(--ease);pointer-events:none}
+.ustad .body{animation:floaty 4s ease-in-out infinite;filter:drop-shadow(0 20px 30px rgba(0,0,0,.4)) drop-shadow(0 0 30px rgba(52,220,199,.25))}
+.ustad .body svg{width:100%;height:auto;display:block}
+.ustad.hop .body{animation:hop .7s var(--ease),floaty 4s .7s ease-in-out infinite}
+.ustad.cheer .body{animation:cheer 1.1s ease-in-out infinite}
+.ustad.lean .body{animation:lean 3.2s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes hop{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(8px) scale(1.08,.92)}55%{transform:translateY(-46px) scale(.96,1.05)}80%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
+@keyframes cheer{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-34px) rotate(-5deg)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes lean{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg) translateY(-6px)}}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-22deg)}}
+@keyframes pulse-run{from{stroke-dashoffset:80}to{stroke-dashoffset:0}}
+.bubble{position:absolute;bottom:calc(100% - 10px);min-width:300px;max-width:440px;padding:20px 24px;border-radius:26px 26px 26px 8px;
+  background:linear-gradient(180deg,#F4FFFD,#D8FBF5);color:#002B2B;font:700 22px/1.4 var(--body);
+  box-shadow:0 20px 40px rgba(0,0,0,.3),0 0 0 1.5px rgba(255,255,255,.7);transform-origin:bottom left;opacity:0;transform:scale(.6)}
+.bubble.right{right:20%;border-radius:26px 26px 8px 26px;transform-origin:bottom right}
+.bubble.left{left:55%}
+.bubble.show{animation:bub .5s .9s var(--ease) forwards}
+@keyframes bub{to{opacity:1;transform:scale(1)}}
+.bubble small{display:block;font:600 17px var(--body);color:#2E5E5B;margin-top:6px}
+.hint{position:fixed;right:18px;bottom:14px;font:600 13px var(--body);color:rgba(166,244,234,.55);z-index:9}
+/* still mode: used to export PDF/PPTX pictures with every animation at its end state */
+.still *,.still *::before,.still *::after{animation-delay:0s!important;animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important}
+.still .ustad .body{animation:none!important}
+.still .bubble{opacity:1;transform:none}
+.still .hint{display:none}
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage" id="stage" data-s="0">
+  <svg class="rail" viewBox="0 0 260 1080" aria-hidden="true">
+    <defs><linearGradient id="rl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34DCC7" stop-opacity="0"/><stop offset=".25" stop-color="#34DCC7"/><stop offset=".75" stop-color="#00B3A6"/><stop offset="1" stop-color="#00B3A6" stop-opacity=".2"/></linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <path id="railPath" d="M110 0V230Q110 270 150 290V370Q150 400 110 430V1080" fill="none" stroke="url(#rl)" stroke-width="3" filter="url(#glow)"/>
+    <path d="M110 0V230Q110 270 150 290V370Q150 400 110 430V1080" fill="none" stroke="#E8FFFB" stroke-width="3" class="flow" filter="url(#glow)"/>
+    <path d="M70 0V600Q70 640 92 670V1080" fill="none" stroke="#34DCC7" stroke-opacity=".25" stroke-width="2"/>
+    <circle class="node" cx="150" cy="330" r="10" fill="#E8FFFB" stroke="#34DCC7" stroke-width="4" filter="url(#glow)"/>
+  </svg>
+  <div class="planet"></div>
+  <div class="brandbar" id="brandbar"></div>
+  <div class="count" id="count"></div>
+
+  <!-- 1 · PROBLEM -->
+  <section class="slide" data-i="0" aria-label="Problem">
+    <div class="eyebrow in">01 · The problem</div>
+    <h1 class="in d1">When a machine stops,<br>the whole line stops.</h1>
+    <p class="lead in d2">Pakistan's textile, cement, pharma and food plants lose lakhs of rupees for every hour a motor or pump breaks down without warning.</p>
+    <div class="pcards">
+      <div class="glass pcard in d3"><div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF8A7A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+        <b>Breakdowns come without warning</b><span>Teams repair after the failure, not before it. Every surprise stop wastes a whole shift.</span></div>
+      <div class="glass pcard in d4"><div class="ic aq"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34DCC7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></svg></div>
+        <b>Know-how lives in one or two heads</b><span>When the senior technician is off shift, the whole floor waits for a phone call.</span></div>
+      <div class="glass pcard in d5"><div class="ic aq"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34DCC7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg></div>
+        <b>Manuals are long English PDFs</b><span>Repair history sits in paper registers and WhatsApp chats nobody can search.</span></div>
+    </div>
+    <div class="stopped in d6"><div class="ring"></div><div class="ring r2"></div>
+      <svg viewBox="0 0 330 240" width="330" height="240" aria-hidden="true">
+        <rect x="40" y="70" width="150" height="100" rx="22" fill="#B3342A"/><g stroke="#5c1a14" stroke-opacity=".5" stroke-width="3">
+        <line x1="64" y1="82" x2="64" y2="158"/><line x1="84" y1="82" x2="84" y2="158"/><line x1="104" y1="82" x2="104" y2="158"/><line x1="124" y1="82" x2="124" y2="158"/><line x1="144" y1="82" x2="144" y2="158"/><line x1="164" y1="82" x2="164" y2="158"/></g>
+        <rect x="190" y="104" width="34" height="32" rx="6" fill="#FF5B4A"/><circle cx="260" cy="120" r="46" fill="#7a2a22"/><circle cx="260" cy="120" r="20" fill="#FF8A7A"/>
+        <rect x="20" y="170" width="290" height="16" rx="6" fill="#2a0d0b" opacity=".8"/>
+        <text x="115" y="128" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="22" fill="#FFD9D3">STOPPED</text></svg></div>
+  </section>
+
+  <!-- 2 · SOLUTION -->
+  <section class="slide" data-i="1" aria-label="Solution">
+    <div class="eyebrow in">02 · The solution</div>
+    <h2 class="in d1">An AI maintenance engineer<br>on every shift.</h2>
+    <p class="lead in d2" style="max-width:1400px">It watches every machine, answers technicians in their own language, and does the paperwork.</p>
+    <div class="tl">
+      <svg viewBox="0 0 1650 360" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="tlg" x1="0" x2="1"><stop offset="0" stop-color="#34DCC7" stop-opacity=".1"/><stop offset=".15" stop-color="#34DCC7"/><stop offset=".85" stop-color="#A6F4EA"/><stop offset="1" stop-color="#A6F4EA" stop-opacity=".1"/></linearGradient></defs>
+        <path class="draw" d="M0 180H120Q170 180 190 130Q205 100 240 100H330Q370 100 390 140L420 210Q440 260 480 260H560Q600 260 620 220L650 150Q670 100 720 100H805Q850 100 870 140L900 210Q920 260 965 260H1045Q1090 260 1110 220L1140 150Q1160 100 1205 100H1290Q1335 100 1355 140L1385 180H1650" fill="none" stroke="url(#tlg)" stroke-width="4"/>
+      </svg>
+      <div class="tnode" style="left:16.6%;top:100px;animation-delay:.6s"></div>
+      <div class="tnode" style="left:31.5%;top:260px;animation-delay:.9s"></div>
+      <div class="tnode" style="left:46.4%;top:100px;animation-delay:1.2s"></div>
+      <div class="tnode" style="left:61.3%;top:260px;animation-delay:1.5s"></div>
+      <div class="tnode" style="left:76.2%;top:100px;animation-delay:1.8s"></div>
+      <div class="step in d4" style="left:16.6%;top:-118px"><div class="num">01</div><b>Predicts</b><span>Scores 100 machines every hour: will it fail in 24 hours?</span></div>
+      <div class="step in d6" style="left:31.5%;top:282px"><div class="num">02</div><b>Explains</b><span>Names the part and says why: "vibration up 36% in a day"</span></div>
+      <div class="step in d8" style="left:46.4%;top:-118px"><div class="num">03</div><b>Guides</b><span>Urdu, Roman Urdu or English, text or voice, with manual page numbers</span></div>
+      <div class="step in d10" style="left:61.3%;top:282px"><div class="num">04</div><b>Acts</b><span>Work order with priority, steps and the right technician</span></div>
+      <div class="step in d12" style="left:76.2%;top:-118px"><div class="num">05</div><b>Alerts</b><span>Telegram message to the supervisor when a machine turns red</span></div>
+    </div>
+  </section>
+
+  <!-- 3 · DEMO -->
+  <section class="slide" data-i="2" aria-label="Demo">
+    <div class="eyebrow in">03 · Live demo</div>
+    <h2 class="in d1">Built, deployed, and working.</h2>
+    <div class="browser in d2">
+      <div class="bar"><i></i><i></i><i></i><span>ai-maintenance-engineer-pk.streamlit.app</span></div>
+      <div class="shots" id="shots">
+        <img src="deck/shot-floor.jpg" alt="Factory floor with four machines at risk" class="on">
+        <img src="deck/shot-machine.jpg" alt="Machine 15 with the coupling highlighted">
+        <img src="deck/shot-ask.jpg" alt="Roman Urdu answer with manual pages">
+        <img src="deck/shot-readings.jpg" alt="New readings turn red and create a work order">
+      </div>
+      <div class="cursor" id="cursor" style="left:470px;top:300px"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#E8FFFB" stroke="#004D4D" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="click"></div></div>
+    </div>
+    <div class="flow" id="flow">
+      <div class="glass fstep in d3 hot"><div class="n">1</div><div><b>Factory floor</b><span>100 machines live. 4 glow red right now.</span></div></div>
+      <div class="glass fstep in d4"><div class="n">2</div><div><b>Machine 15</b><span>Coupling will fail: vibration +36%, error 5. It really did.</span></div></div>
+      <div class="glass fstep in d5"><div class="n">3</div><div><b>Ask in Roman Urdu</b><span>Safety first, then steps with the exact ABB manual page.</span></div></div>
+      <div class="glass fstep in d6"><div class="n">4</div><div><b>Judges' own readings</b><span>Red at once, P1 work order to the right technician.</span></div></div>
+    </div>
+    <div class="live in d7"><img class="qr" src="deck/qr.svg" alt="QR code for the live app"><div><b>Try it yourself</b><span>ai-maintenance-engineer-pk.streamlit.app</span></div></div>
+  </section>
+
+  <!-- 4 · TECH -->
+  <section class="slide" data-i="3" aria-label="Tech">
+    <div class="eyebrow in">04 · Tech</div>
+    <h2 class="in d1">Tech stack</h2>
+    <div class="chips">
+      <span class="pill in d2"><i></i>XGBoost <small>failure model</small></span>
+      <span class="pill in d2"><i></i>Safety limits <small>sudden jumps</small></span>
+      <span class="pill in d3"><i></i>FAISS + TF-IDF <small>manual search</small></span>
+      <span class="pill in d3"><i></i>Gemini 3.5 Flash-Lite</span>
+      <span class="pill in d4"><i></i>Groq gpt-oss-120b <small>fallback</small></span>
+      <span class="pill in d4"><i></i>Groq Whisper <small>voice</small></span>
+      <span class="pill in d5"><i></i>Starlette API <small>+ web app</small></span>
+      <span class="pill in d6"><i></i>Streamlit Cloud</span>
+      <span class="pill in d6"><i></i>Telegram Bot</span>
+      <span class="pill in d7"><i></i>GitHub Actions</span>
+    </div>
+    <div class="flowchart">
+      <div class="lane in d8" style="top:0"><span class="lbl">PREDICT</span>
+        <span class="box">Sensor rows</span><span class="arrow"></span><span class="box">3h · 24h · 7d trends</span><span class="arrow"></span>
+        <span class="box">XGBoost + limits</span><span class="arrow"></span><span class="box">Risk · part · why</span><span class="arrow"></span><span class="box end">Work order + Telegram</span></div>
+      <div class="lane in d10" style="top:130px"><span class="lbl">ANSWER</span>
+        <span class="box">Text or voice</span><span class="arrow"></span><span class="box">Whisper + language</span><span class="arrow"></span>
+        <span class="box">Manual pages + history</span><span class="arrow"></span><span class="box">Gemini → Groq → offline</span><span class="arrow"></span><span class="box end">Steps + page refs</span></div>
+    </div>
+  </section>
+
+  <!-- 5 · IMPACT -->
+  <section class="slide" data-i="4" aria-label="Impact">
+    <div class="eyebrow in">05 · Impact</div>
+    <h2 class="in d1">Fewer surprise breakdowns.</h2>
+    <div class="stats">
+      <div class="glass stat in d2"><div class="v">171<small>/171</small></div><b>failures caught</b><span>on three months the model never saw</span></div>
+      <div class="glass stat in d3"><div class="v">20.7<small>h</small></div><b>early warning</b><span>on average, before the breakdown</span></div>
+      <div class="glass stat in d4"><div class="v">96.6<small>%</small></div><b>precision</b><span>98.4% recall · right part named 95.6% of the time</span></div>
+      <div class="glass stat in d5"><div class="v"><small>&lt; Rs </small>1</div><b>per question</b><span>free hosting, Gemini with a hard spend cap</span></div>
+    </div>
+    <div class="wins">
+      <span class="pill in d6"><i></i>One avoided breakdown pays for it many times over</span>
+      <span class="pill in d7"><i></i>Every repair becomes searchable team knowledge</span>
+      <span class="pill in d8"><i></i>Answers in the technician's own language</span>
+    </div>
+    <div class="links in d9">
+      <span class="pill"><i></i>ai-maintenance-engineer-pk.streamlit.app</span>
+      <span class="pill"><i></i>github.com/Rajafarhan69/ai-maintenance-engineer</span>
+    </div>
+    <div id="sparks"></div>
+  </section>
+
+  <div class="ustad" id="ustad"><div class="bubble" id="bubble"></div><div class="body" id="ubody"></div></div>
+  <div class="dots" id="dots"></div>
+</div></div>
+<div class="hint">← → to move · F for full screen</div>
+
+<script type="module">
+import { logo, mascot } from './brand.js';
+
+const stage = document.getElementById('stage');
+const slides = [...document.querySelectorAll('.slide')];
+const params = new URLSearchParams(location.search);
+const still = params.has('still');
+if (still) document.body.classList.add('still');
+
+// where Ustad stands on each slide, his mood, motion and line (serious on the problem slide)
+const USTAD = [
+  { left: 1500, top: 610, w: 260, mood: 'focused', move: 'lean', side: 'right',
+    say: 'The most expensive hour in a factory is the one where the machine is stopped.', sub: 'I am here so that hour comes less often.' },
+  { left: 1590, top: 330, w: 220, mood: 'hello', move: 'hop', side: 'right',
+    say: 'Assalam-o-alaikum! Main Ustad hoon.', sub: 'On duty 24 hours, in 3 languages.' },
+  { left: 1250, top: 178, w: 140, mood: 'happy', move: 'hop', side: 'left',
+    say: 'Judges can give me their own readings and questions.', sub: 'Everything here runs live.' },
+  { left: 1560, top: 140, w: 220, mood: 'thinking', move: 'lean', side: 'right',
+    say: 'Gemini busy? I switch to Groq.', sub: 'No internet? I answer straight from the manual.' },
+  { left: 1560, top: 690, w: 220, mood: 'happy', move: 'cheer', side: 'right',
+    say: 'Shukriya! Machines keep running, the team keeps learning.', sub: 'Thank you.' },
+];
+
+document.getElementById('brandbar').innerHTML = `${logo(52)}<div>AI Maintenance Engineer<small>INFINITY HACK '26 · AI TRACK</small></div>`;
+document.getElementById('dots').innerHTML = slides.map((_, i) => `<button aria-label="Slide ${i + 1}" data-go="${i}"></button>`).join('');
+
+// sparks on the impact slide
+document.getElementById('sparks').innerHTML = Array.from({ length: 26 }, (_, i) => {
+  const c = ['#34DCC7', '#A6F4EA', '#E8FFFB', '#00B3A6'][i % 4];
+  const x = 1670 + Math.cos(i) * 60, y = 760 + Math.sin(i * 3) * 30;
+  return `<span class="spark" style="left:${x}px;top:${y}px;background:${c};--dx:${Math.round(Math.cos(i * 2.4) * 260)}px;--dy:${Math.round(-120 - Math.abs(Math.sin(i * 1.7)) * 300)}px;animation-delay:${(i % 9) * 0.28}s"></span>`;
+}).join('');
+
+const ustad = document.getElementById('ustad'), ubody = document.getElementById('ubody'), bubble = document.getElementById('bubble');
+let cur = -1, demoTimer = null;
+
+function placeUstad(i) {
+  const u = USTAD[i];
+  Object.assign(ustad.style, { left: `${u.left}px`, top: `${u.top}px`, width: `${u.w}px` });
+  ubody.innerHTML = mascot(u.mood, u.w);
+  ustad.className = 'ustad ' + u.move;
+  bubble.className = 'bubble ' + u.side;
+  bubble.innerHTML = `${u.say}<small>${u.sub}</small>`;
+  void bubble.offsetWidth;
+  bubble.classList.add('show');
+}
+
+function demoLoop() {
+  const imgs = [...document.querySelectorAll('#shots img')], steps = [...document.querySelectorAll('#flow .fstep')];
+  const cursor = document.getElementById('cursor');
+  const spots = [[560, 330], [560, 250], [700, 560], [900, 540]];
+  let k = 0;
+  const show = () => {
+    imgs.forEach((im, j) => im.classList.toggle('on', j === k));
+    steps.forEach((s, j) => s.classList.toggle('hot', j === k));
+    const [x, y] = spots[(k + 1) % spots.length];
+    cursor.style.left = `${x}px`; cursor.style.top = `${y}px`;
+    setTimeout(() => { cursor.classList.remove('clicking'); void cursor.offsetWidth; cursor.classList.add('clicking'); }, 2600);
+  };
+  show();
+  demoTimer = setInterval(() => { k = (k + 1) % imgs.length; show(); }, 3800);
+}
+
+function go(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  if (i === cur) return;
+  cur = i;
+  stage.dataset.s = i;
+  slides.forEach((s, j) => s.classList.toggle('on', j === i));
+  document.querySelectorAll('#dots button').forEach((b, j) => b.classList.toggle('on', j === i));
+  document.getElementById('count').innerHTML = `<b>0${i + 1}</b> / 05`;
+  placeUstad(i);
+  clearInterval(demoTimer);
+  if (i === 2 && !still) demoLoop();
+  history.replaceState(null, '', `#${i + 1}`);
+}
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(slides.length - 1);
+  if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+});
+document.getElementById('dots').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
+stage.addEventListener('click', (e) => { if (!e.target.closest('button,a')) go(e.clientX > innerWidth / 3 ? cur + 1 : cur - 1); });
+go(Math.max(0, (parseInt(params.get('slide') || location.hash.slice(1), 10) || 1) - 1));
+</script>
+</body>
+</html>
