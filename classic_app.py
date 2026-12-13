@@ -474,6 +474,10 @@ with st.sidebar:
     st.selectbox(T("lang_label"), list(LANGS), format_func=lambda k: LANGS[k], key="ui_lang")
     st.markdown(f"## 🛠️ {T('app_name')}")
     st.caption(T("app_sub"))
+    # The new web interface (web/) is served at ui/ next to this page (relative link works locally and on Cloud).
+    st.markdown('<a href="ui/" target="_blank" rel="noopener" style="display:block;text-align:center;'
+                'background:#004D4D;color:#34DCC7;border-radius:99px;padding:10px 14px;font-weight:700;'
+                'text-decoration:none;margin:4px 0 12px">✨ Open the new interface</a>', unsafe_allow_html=True)
     page = st.radio("nav", list(PAGES), format_func=T, label_visibility="collapsed")
     st.divider()
     st.caption(T("app_tag"))

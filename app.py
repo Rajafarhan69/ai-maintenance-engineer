@@ -2,11 +2,12 @@
 
 Run:  streamlit run app.py
 
-Locally, `streamlit run app.py` finds the st.App below and serves the new web interface (web/) at the
-site root, its JSON API under /api, and the original Streamlit interface (classic_app.py) at /classic.
+The web interface (web/) and its JSON API live under /ui/. The original Streamlit interface is
+classic_app.py.
 
-Hosts that run this file as a plain Streamlit script (Streamlit Community Cloud) skip st.App; there
-this file simply runs the original Streamlit interface, so the app always works.
+- `streamlit run app.py` finds the st.App below: / goes to the web app, /classic is the classic page.
+- Hosts that run this file as a plain Streamlit script (Streamlit Community Cloud) skip st.App: there
+  the classic page is at the root and the web app is added at /ui/ (attach_to_streamlit).
 """
 import runpy
 from pathlib import Path
@@ -14,7 +15,11 @@ from pathlib import Path
 import streamlit as st
 
 if __name__ == "__main__":
-    # Plain script run: show the original Streamlit interface.
+    # Plain script run (Streamlit Cloud): add the web app at /ui/ to the running server, then show the
+    # original Streamlit interface here. If adding fails, the classic interface still works.
+    from server.api import attach_to_streamlit
+
+    attach_to_streamlit()
     runpy.run_path(str(Path(__file__).with_name("classic_app.py")), run_name="__main__")
 else:
     # Imported by `streamlit run` as an ASGI app: web interface + API + classic UI.

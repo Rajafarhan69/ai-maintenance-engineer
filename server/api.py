@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -385,7 +385,7 @@ def warm_up() -> None:
         pass
 
 
-routes = [
+site_routes = [
     Route("/", index),
     Route("/api/health", health),
     Route("/api/fleet", fleet),
@@ -404,3 +404,43 @@ routes = [
     Route("/manuals/{name}", manual_pdf),
     Mount("/web", app=_FreshStatic(directory=str(WEB_DIR)), name="web"),
 ]
+
+# The whole web app lives under /ui/ (all its links are relative), so it can sit next to the classic
+# Streamlit page on any host: http://localhost:8501/ui/ or https://<app>.streamlit.app/~/+/ui/
+UI_PREFIX = "/ui"
+
+
+async def _to_ui(request: Request):
+    # Relative redirects stay correct behind proxies that add a path prefix (Streamlit Cloud's /~/+/).
+    return RedirectResponse("ui/")
+
+
+routes = [Route("/", _to_ui), Route(UI_PREFIX, _to_ui), Mount(UI_PREFIX, routes=site_routes)]
+
+_attached = False
+
+
+def attach_to_streamlit() -> bool:
+    """Add the web app to an already running plain Streamlit server (how Streamlit Cloud runs apps).
+
+    Streamlit's server is a Starlette app; its router reads its route list on every request, so the
+    web app's routes can be put in front once per process. Returns True when attached. Any problem
+    leaves Streamlit untouched, so the classic interface always keeps working.
+    """
+    global _attached
+    if _attached:
+        return True
+    try:
+        import gc
+
+        from starlette.applications import Starlette
+        for obj in gc.get_objects():
+            if isinstance(obj, Starlette) and any("_stcore" in str(getattr(r, "path", "")) for r in obj.router.routes):
+                if not any(getattr(r, "path", None) == UI_PREFIX for r in obj.router.routes):
+                    obj.router.routes[0:0] = [Route(UI_PREFIX, _to_ui), Mount(UI_PREFIX, routes=site_routes)]
+                _attached = True
+                threading.Thread(target=warm_up, daemon=True).start()
+                return True
+    except Exception:
+        return False
+    return False

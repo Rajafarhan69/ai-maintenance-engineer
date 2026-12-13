@@ -14,8 +14,8 @@ This project is an **AI employee for the maintenance team** that does three jobs
 | 🗣️ **Guides the technician** | The technician asks in **English, Urdu or Roman Urdu**, by **text or voice** (*"motor bohat garam ho rahi hai aur awaaz aa rahi hai"*). Repair steps come back **in the same language**, with the **manual page number** and the machine's own repair history. |
 | 📋 **Does the paperwork** | Creates **work orders** (machine, problem, priority, steps, assigned technician) automatically and sends the supervisor a **Telegram alert** when a machine turns 🔴. |
 
-**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app (the first visit can take a minute while the free server wakes up)  
-**Classic Streamlit version:** add `/classic` to the address  
+**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app, then press **✨ Open the new interface** at the top of the sidebar (direct link once the app is awake: https://ai-maintenance-engineer-pk.streamlit.app/~/+/ui/). The first visit can take a minute while the free server wakes up; the Streamlit page itself has every feature too.  
+**Run locally:** `streamlit run app.py` opens the new interface; the classic Streamlit page is at `/classic`  
 **Demo video script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · **Pitch deck:** [docs/Pitch_Deck.pptx](docs/Pitch_Deck.pptx)
 
 **The interface:** a live isometric **factory floor** (100 machines in 5 bays, glowing red beacons on machines at risk, a plant clock to replay the test months), a **machine page** that lights up the failing part on a motor-and-pump drawing, an **Ask** chat that shows which manual pages it read, a **readings tester**, printable **work-order tickets** and the **Accuracy report**. "Ustad", the maintenance-robot mascot, keeps the team company; he never jokes about a failure.
@@ -83,12 +83,12 @@ LLM providers: Gemini 3.5 Flash-Lite (primary, hard $5 spend cap) ─► Groq gp
                ─► offline answer straight from the manual tables (works even with no internet AI)
 
 Web app (web/, plain HTML + JS, no build step) ──► JSON API (server/api.py, Starlette routes)
-   └── both served by `streamlit run app.py` through st.App, next to the classic Streamlit UI at /classic
+   └── both served at /ui/ by `streamlit run app.py` (st.App locally; added to the running server on Streamlit Cloud)
 ```
 
 | Folder / file | Purpose |
 |---|---|
-| `app.py` | Entry point: serves the web app at `/`, the API at `/api/...` and the classic Streamlit UI at `/classic` |
+| `app.py` | Entry point: the web app and its API at `/ui/` (locally `/` redirects there, classic page at `/classic`); on Streamlit Cloud the classic page is the root and the web app is added at `/ui/` |
 | `web/` | The web app: `index.html`, `app.js` (pages), `app.css` (design system), `i18n.js` (3 languages), `brand.js` (logo and Ustad) |
 | `server/api.py` | JSON API for the web app: fleet, machine, predict, ask, voice, work orders, alerts, accuracy |
 | `classic_app.py` | Original Streamlit interface (same features) |
