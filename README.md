@@ -1,6 +1,6 @@
 # 🛠️ AI Maintenance Engineer for Pakistani Factories
 
-**Infinity Hack '26 · AI Track**
+**Infinity Hack '26 · AI Track** · Team **Techy Buddy** · built by **Raja Farhan**
 
 Pakistan's textile, cement, pharma and food plants lose lakhs of rupees for every hour a motor, pump or
 compressor breaks down unexpectedly. Repair knowledge sits in one or two senior technicians' heads, manuals
@@ -156,7 +156,8 @@ python -m pytest -q          # runs all checks
 - It runs on free or very cheap tools: about **US$0.003 per technician question**, and the prediction model needs no GPU.
 
 ## Team
-- _Name — role_
-- _Name — role_
+**Techy Buddy** — a one-person team.
+
+- **Raja Farhan** — solo developer: idea, data and prediction model, manual Q&A (RAG), Urdu and voice, automation, web interface, deployment and pitch. GitHub: [@Rajafarhan69](https://github.com/Rajafarhan69)
 
 Built during Infinity Hack '26 (13–14 Dec 2026). No API keys are stored in this repository.
