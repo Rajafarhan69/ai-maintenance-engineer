@@ -14,10 +14,13 @@ This project is an **AI employee for the maintenance team** that does three jobs
 | 🗣️ **Guides the technician** | The technician asks in **English, Urdu or Roman Urdu**, by **text or voice** (*"motor bohat garam ho rahi hai aur awaaz aa rahi hai"*). Repair steps come back **in the same language**, with the **manual page number** and the machine's own repair history. |
 | 📋 **Does the paperwork** | Creates **work orders** (machine, problem, priority, steps, assigned technician) automatically and sends the supervisor a **Telegram alert** when a machine turns 🔴. |
 
-**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app  
+**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app (the first visit can take a minute while the free server wakes up)  
+**Classic Streamlit version:** add `/classic` to the address  
 **Demo video script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · **Pitch deck:** [docs/Pitch_Deck.pptx](docs/Pitch_Deck.pptx)
 
-**Whole-site language switch:** the sidebar has a 🌐 language picker — English, Roman Urdu (Hinglish) or Urdu. Every page, the machine explanations ("Vibration pichle 24 ghante mein 36% barh gaya") and the example questions follow it. On the Ask page the technician can also choose the answer language, or keep the default: reply in the same language as the question.
+**The interface:** a live isometric **factory floor** (100 machines in 5 bays, glowing red beacons on machines at risk, a plant clock to replay the test months), a **machine page** that lights up the failing part on a motor-and-pump drawing, an **Ask** chat that shows which manual pages it read, a **readings tester**, printable **work-order tickets** and the **Accuracy report**. "Ustad", the maintenance-robot mascot, keeps the team company; he never jokes about a failure.
+
+**Whole-site language switch:** the sidebar has a language picker — English, Roman Urdu (Hinglish) or Urdu (the layout turns right-to-left). Every page, the machine explanations ("Vibration pichle 24 ghante mein 36% barh gaya") and the example questions follow it. On the Ask page the technician can also choose the answer language, or keep the default: reply in the same language as the question.
 
 ---
 
@@ -53,7 +56,7 @@ confusion matrix and per-part scores, is on the app's **📊 Accuracy report** p
 - ✅ Auto work orders: priority and SLA, steps from the manual, technician chosen by trade and current workload, no duplicates
 - ✅ Telegram alerts to the supervisor when a machine turns 🔴 (at most one per machine every 6 hours)
 - ✅ Accuracy report: precision, recall, F1, confusion matrix, per-component scores, warning lead time
-- ✅ Live deployment (Hugging Face Spaces)
+- ✅ Live deployment (Streamlit Community Cloud, serving both the web app and its JSON API)
 - ✅ **Judge test page:** type or upload new sensor rows and get an instant prediction, work order and alert
   (try [`docs/sample_new_rows.csv`](docs/sample_new_rows.csv): 4 hours of rising vibration on machine 24, which turns 🔴 for the coupling)
 
@@ -78,11 +81,17 @@ Text / voice ──► │ Whisper (Groq) ──► language detect (EN / Urdu /
                  └─────────────────────────────────────────────────────────────┘
 LLM providers: Gemini 3.5 Flash-Lite (primary, hard $5 spend cap) ─► Groq gpt-oss-120b (free fallback)
                ─► offline answer straight from the manual tables (works even with no internet AI)
+
+Web app (web/, plain HTML + JS, no build step) ──► JSON API (server/api.py, Starlette routes)
+   └── both served by `streamlit run app.py` through st.App, next to the classic Streamlit UI at /classic
 ```
 
 | Folder / file | Purpose |
 |---|---|
-| `app.py` | Streamlit app: dashboard, assistant, new-data test, work orders, alerts, accuracy, about |
+| `app.py` | Entry point: serves the web app at `/`, the API at `/api/...` and the classic Streamlit UI at `/classic` |
+| `web/` | The web app: `index.html`, `app.js` (pages), `app.css` (design system), `i18n.js` (3 languages), `brand.js` (logo and Ustad) |
+| `server/api.py` | JSON API for the web app: fleet, machine, predict, ask, voice, work orders, alerts, accuracy |
+| `classic_app.py` | Original Streamlit interface (same features) |
 | `src/features.py` | Feature engineering, shared by training and live prediction |
 | `src/predictor.py` | Scoring, safety limits, explanations, live prediction on new rows |
 | `src/rag.py` | PDF ingestion, troubleshooting-table extraction, hybrid FAISS + TF-IDF search |
@@ -94,7 +103,7 @@ LLM providers: Gemini 3.5 Flash-Lite (primary, hard $5 spend cap) ─► Groq gp
 | `src/alerts.py` | Telegram alerts (finds the chat id automatically), alert log |
 | `src/llm.py` | Gemini then Groq fallback, spend tracking with a hard budget cap, Whisper |
 | `scripts/train.py` | Downloads the data, trains the model, writes metrics and runtime files |
-| `tests/test_system.py` | 21 end-to-end tests |
+| `tests/` | 38 tests: model, explanations, manual search, history, work orders, languages, and the web API |
 
 ### Machine parts in this dataset
 In the dataset the parts are named comp1–comp4, and each part's failures follow one sensor and one error
