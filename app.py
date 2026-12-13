@@ -52,6 +52,8 @@ st.markdown("""
 # ---------------------------------------------------------------- cached resources
 @st.cache_resource(show_spinner="Loading prediction model…")
 def predictor():
+    # v2 (language-aware explanations): start from a fresh object after an update
+    get_predictor.cache_clear()
     return get_predictor()
 
 
