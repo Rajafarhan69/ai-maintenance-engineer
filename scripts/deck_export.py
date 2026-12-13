@@ -9,6 +9,10 @@ pictures of each slide with every animation finished, for upload forms that need
 import sys
 from pathlib import Path
 
+import shutil
+import subprocess
+import tempfile
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,17 +69,96 @@ def export(base: str) -> None:
     from PIL import Image
     pages = [Image.open(im).convert("RGB") for im in imgs]
     pages[0].save(DOCS / "Pitch_Deck.pdf", save_all=True, append_images=pages[1:], resolution=144)
+    videos = record_videos(base)
+    build_pptx(imgs, videos)
+    for f in imgs + videos:
+        f.unlink()
+    print("saved docs/Pitch_Deck.pdf and docs/Pitch_Deck.pptx")
+
+
+FPS = 25
+SECONDS = {1: 8, 2: 8, 3: 16, 4: 8, 5: 8}   # slide 3 cycles through four app screens
+
+# Every CSS animation is paused and moved to an exact time for each frame, and the page's timers run on a
+# fake clock, so each frame is captured sharp and in step, however slow the screenshot is.
+_STEP_JS = """(ms) => {
+  window.__vt = (window.__vt || 0) + ms;
+  for (const a of document.getAnimations()) {
+    if (a.__born === undefined) { a.__born = window.__vt - ms; a.pause(); }
+    a.currentTime = window.__vt - a.__born;
+  }
+}"""
+
+
+def record_videos(base: str) -> list:
+    import imageio_ffmpeg
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    out = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for i in range(1, 6):
+            pg = b.new_page(viewport={"width": 1920, "height": 1080})
+            pg.clock.install()
+            pg.goto(f"{base}web/deck.html?slide={i}")
+            pg.wait_for_load_state("networkidle")
+            pg.evaluate("document.fonts.ready")
+            pg.evaluate("document.querySelector('.hint').style.display='none'")
+            tmp = Path(tempfile.mkdtemp())
+            step = 1000 // FPS
+            for f in range(SECONDS[i] * FPS):
+                pg.clock.run_for(step)
+                pg.evaluate(_STEP_JS, step)
+                pg.screenshot(path=str(tmp / f"f{f:04d}.jpg"), type="jpeg", quality=92)
+            pg.close()
+            mp4 = DOCS / f"_slide{i}.mp4"
+            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(tmp / "f%04d.jpg"),
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "slow",
+                            "-movflags", "+faststart", str(mp4)], check=True)
+            shutil.rmtree(tmp)
+            out.append(mp4)
+            print("recorded slide", i)
+        b.close()
+    return out
+
+
+def _autoplay_timing(spid: int, dur_ms: int) -> str:
+    # play the video as soon as the slide opens, once, then hold the last frame
+    return f"""<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>
+<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>
+<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>
+<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>
+<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>
+<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="{dur_ms}" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr></p:cmd>
+</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>
+</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>
+<p:video><p:cMediaNode vol="80000" mute="1"><p:cTn id="7" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cMediaNode></p:video>
+</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>"""
+
+
+def build_pptx(imgs: list, videos: list) -> None:
+    from lxml import etree
+    from pptx import Presentation
+    from pptx.util import Emu
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)
     notes = ["Problem", "Solution", "Demo: live at ai-maintenance-engineer-pk.streamlit.app", "Tech", "Impact"]
-    for im, note in zip(imgs, notes):
+    ns = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+    for n, (im, mp4, note) in enumerate(zip(imgs, videos, notes), start=1):
         s = prs.slides.add_slide(prs.slide_layouts[6])
+        # the still picture underneath: shows in print, PDF and any viewer that cannot play video
         s.shapes.add_picture(str(im), 0, 0, prs.slide_width, prs.slide_height)
-        s.notes_slide.notes_text_frame.text = note + ". Animated version: <live app>/ui/web/deck.html"
+        mv = s.shapes.add_movie(str(mp4), 0, 0, prs.slide_width, prs.slide_height,
+                                poster_frame_image=str(im), mime_type="video/mp4")
+        sld = s._element
+        for old in sld.findall(ns + "timing"):
+            sld.remove(old)
+        trans = etree.fromstring('<p:transition xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" spd="slow"><p:push dir="l"/></p:transition>')
+        timing = etree.fromstring(_autoplay_timing(mv.shape_id, SECONDS[n] * 1000))
+        anchor = sld.find(ns + "clrMapOvr")
+        anchor.addnext(trans)
+        trans.addnext(timing)
+        s.notes_slide.notes_text_frame.text = note + ". Animated web version: <live app>/ui/web/deck.html"
     prs.save(str(DOCS / "Pitch_Deck.pptx"))
-    for im in imgs:
-        im.unlink()
-    print("saved docs/Pitch_Deck.pdf and docs/Pitch_Deck.pptx")
 
 
 if __name__ == "__main__":
