@@ -116,9 +116,12 @@ def offline_answer(language: str, hits: list[Hit]) -> tuple[str, list[str], list
 
 
 def ask(question: str, machine_id: int | None = None, machine_status: dict | None = None,
-        history_before=None) -> Answer:
-    language = detect_language(question)
-    info, cost1, prov1 = understand(question, language)
+        history_before=None, reply_language: str | None = None) -> Answer:
+    """reply_language: None = answer in the question's own language (default),
+    or force "english" / "urdu" / "roman_urdu"."""
+    asked_in = detect_language(question)
+    info, cost1, prov1 = understand(question, asked_in)
+    language = reply_language if reply_language in LANG_RULES else asked_in
     mid = machine_id if machine_id is not None else info.get("machine_id")
 
     search = get_search()
@@ -137,7 +140,7 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
     else:
         hist_lines = search_history(question + " " + info["english"], history_before)
 
-    context = [f"TECHNICIAN MESSAGE ({LANG_NAMES[language]}): {question}",
+    context = [f"TECHNICIAN MESSAGE ({LANG_NAMES[asked_in]}): {question}",
                f"ENGLISH MEANING: {info['english']}"]
     if machine_status:
         context.append("LIVE MACHINE STATUS: " + "; ".join(f"{k}: {v}" for k, v in machine_status.items()))

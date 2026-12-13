@@ -29,6 +29,44 @@ SENSOR_NAMES = {"volt": "Voltage", "rotate": "Rotation speed", "pressure": "Pres
 SENSOR_UNITS = {"volt": "V", "rotate": "rpm", "pressure": "psi", "vibration": "mm/s"}
 STATUS_EMOJI = {"green": "🟢", "yellow": "🟡", "red": "🔴"}
 
+# Explanation wording in English (en), Roman Urdu (ru) and Urdu script (ur).
+SENSOR_NAMES_L = {
+    "en": SENSOR_NAMES,
+    "ru": {"volt": "Voltage", "rotate": "Rotation speed", "pressure": "Pressure", "vibration": "Vibration"},
+    "ur": {"volt": "وولٹیج", "rotate": "گھومنے کی رفتار", "pressure": "پریشر", "vibration": "وائبریشن"},
+}
+_TXT = {
+    "trend": {"en": "{n} {w} {p}% in the last 24 hours ({a} {u} vs normal {b})",
+              "ru": "{n} pichle 24 ghante mein {p}% {w} ({a} {u}, normal {b})",
+              "ur": "{n} پچھلے 24 گھنٹوں میں {p}% {w} ({a} {u}، نارمل {b})"},
+    "up": {"en": "up", "ru": "barh gaya", "ur": "بڑھ گیا"},
+    "down": {"en": "down", "ru": "kam ho gaya", "ur": "کم ہو گیا"},
+    "error": {"en": "error{e} raised {n} time(s) in the last 24 hours",
+              "ru": "error{e} pichle 24 ghante mein {n} baar aaya",
+              "ur": "error{e} پچھلے 24 گھنٹوں میں {n} بار آیا"},
+    "age": {"en": "{c} ({name}) last replaced {d} days ago", "ru": "{c} ({name}) aakhri baar {d} din pehle badla gaya",
+            "ur": "{c} ({name}) آخری بار {d} دن پہلے بدلا گیا"},
+    "normal": {"en": "All sensors within this machine's normal range", "ru": "Saare sensors is machine ki normal range mein hain",
+               "ur": "تمام سینسر اس مشین کی نارمل حد میں ہیں"},
+    "signals": {"en": "Model's strongest signals: ", "ru": "Model ke sab se mazboot signals: ", "ur": "ماڈل کے سب سے مضبوط اشارے: "},
+    "limit": {"en": "{n} {v} {u} (3h avg) is {side} the {kind} limit {b}",
+              "ru": "{n} {v} {u} (3 ghante ki average) {kind} limit {b} se {side} hai",
+              "ur": "{n} {v} {u} (3 گھنٹے کی اوسط) {kind} حد {b} سے {side} ہے"},
+    "above": {"en": "above", "ru": "upar", "ur": "اوپر"},
+    "below": {"en": "below", "ru": "neeche", "ur": "نیچے"},
+    "danger": {"en": "danger", "ru": "khatre ki", "ur": "خطرے کی"},
+    "warning": {"en": "warning", "ru": "warning", "ur": "وارننگ"},
+}
+
+
+def _tx(key: str, lang: str, **kw) -> str:
+    return _TXT[key].get(lang, _TXT[key]["en"]).format(**kw)
+
+
+def _part_name(comp: str, lang: str) -> str:
+    from .i18n import part
+    return part(comp, lang)
+
 
 def feature_label(col: str) -> str:
     for s, name in SENSOR_NAMES.items():
@@ -81,7 +119,7 @@ class Predictor:
                                   ["red", "yellow"], "green")
         return out
 
-    def _limit_check(self, df: pd.DataFrame):
+    def _limit_check(self, df: pd.DataFrame, lang: str = "en"):
         limits = self.meta.get("limits", {})
         n = len(df)
         risk = np.zeros(n)
@@ -100,8 +138,9 @@ class Predictor:
                 side = "above" if v[i] >= lim["yellow_high"] else "below"
                 bound = lim["red_high" if red[i] and side == "above" else "red_low" if red[i] else
                             "yellow_high" if side == "above" else "yellow_low"]
-                msg = (f"{SENSOR_NAMES[s]} {v[i]:.1f} {SENSOR_UNITS[s]} (3h avg) is {side} the "
-                       f"{'danger' if red[i] else 'warning'} limit {bound:.1f}")
+                msg = _tx("limit", lang, n=SENSOR_NAMES_L.get(lang, SENSOR_NAMES)[s], v=f"{v[i]:.1f}",
+                          u=SENSOR_UNITS[s], side=_tx(side, lang), kind=_tx("danger" if red[i] else "warning", lang),
+                          b=f"{bound:.1f}")
                 note[i] = (note[i] + "; " if note[i] else "") + msg
         return risk, comp, note
 
@@ -109,12 +148,18 @@ class Predictor:
         return "red" if risk >= self.red else "yellow" if risk >= self.yellow else "green"
 
     # ---------- explanations
-    def explain(self, row: pd.Series, top_k: int = 3) -> list[str]:
-        """Plain-language reasons, e.g. 'Vibration up 40% in the last 24 hours'."""
+    def explain(self, row: pd.Series, top_k: int = 3, lang: str = "en") -> list[str]:
+        """Plain-language reasons, e.g. 'Vibration up 40% in the last 24 hours'.
+        lang: en (English), ru (Roman Urdu) or ur (Urdu script)."""
         reasons: list[str] = []
         comp = row.get("likely_component", "comp4")
+        names = SENSOR_NAMES_L.get(lang, SENSOR_NAMES)
         if row.get("limit_breach"):
-            reasons.extend(str(row["limit_breach"]).split("; "))
+            if lang == "en":
+                reasons.extend(str(row["limit_breach"]).split("; "))
+            else:
+                note = self._limit_check(row[[f"{x}_3h" for x in SENSORS]].to_frame().T.reset_index(drop=True), lang)[2][0]
+                reasons.extend(note.split("; ") if note else [])
         # 1) What pushed the model towards this failure (XGBoost's own feature contributions).
         contrib = self.booster.predict(
             xgb.DMatrix(row[self.cols].to_frame().T.astype(float)), pred_contribs=True
@@ -129,25 +174,23 @@ class Predictor:
             chg = float(row.get(f"{s}_chg24h", 0.0))
             mentioned = any(t.startswith(s) for t in top)
             if abs(chg) >= 0.05 or (mentioned and abs(chg) >= 0.02):
-                word = "up" if chg > 0 else "down"
-                reasons.append(
-                    f"{SENSOR_NAMES[s]} {word} {abs(chg)*100:.0f}% in the last 24 hours "
-                    f"({row[f'{s}_24h']:.1f} {SENSOR_UNITS[s]} vs normal {row[f'{s}_7d']:.1f})"
-                )
+                reasons.append(_tx("trend", lang, n=names[s], w=_tx("up" if chg > 0 else "down", lang),
+                                   p=f"{abs(chg)*100:.0f}", a=f"{row[f'{s}_24h']:.1f}", u=SENSOR_UNITS[s],
+                                   b=f"{row[f'{s}_7d']:.1f}"))
         # 3) Recent errors.
         for e in range(1, 6):
             n = int(row.get(f"error{e}_24h", 0))
             if n > 0:
-                reasons.append(f"error{e} raised {n} time(s) in the last 24 hours")
+                reasons.append(_tx("error", lang, e=e, n=n))
         # 4) Component age.
         days = row.get(f"days_since_{comp}")
         if days is not None and (f"days_since_{comp}" in top or days > 120):
-            reasons.append(f"{comp} ({COMPONENT_INFO[comp]['name']}) last replaced {days:.0f} days ago")
+            reasons.append(_tx("age", lang, c=comp, name=_part_name(comp, lang), d=f"{days:.0f}"))
         if not reasons:
-            reasons.append("All sensors within this machine's normal range")
+            reasons.append(_tx("normal", lang))
         reasons = reasons[: top_k + 2]
         if top:
-            reasons.append("Model's strongest signals: " + ", ".join(feature_label(t) for t in top[:top_k]))
+            reasons.append(_tx("signals", lang) + ", ".join(feature_label(t) for t in top[:top_k]))
         return reasons
 
 

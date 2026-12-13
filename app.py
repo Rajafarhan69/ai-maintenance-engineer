@@ -14,6 +14,7 @@ import streamlit as st
 
 from src import alerts, llm, workorders
 from src.config import PROCESSED_DIR, SENSORS
+from src.i18n import EXAMPLES, LANGS, part, t
 from src.predictor import (
     COMPONENT_INFO, SENSOR_NAMES, SENSOR_UNITS, STATUS_EMOJI, get_predictor, live_predict,
     recent_telemetry, snapshot, test_features,
@@ -22,7 +23,19 @@ from src.predictor import (
 st.set_page_config(page_title="AI Maintenance Engineer", page_icon="🛠️", layout="wide")
 
 DEMO_TIME = pd.Timestamp("2015-12-30 21:00")
-STATUS_LABEL = {"green": "🟢 Healthy", "yellow": "🟡 Watch", "red": "🔴 At risk"}
+
+
+def L() -> str:
+    """Current interface language: en / ru (Roman Urdu) / ur (Urdu script)."""
+    return st.session_state.get("ui_lang", "en")
+
+
+def T(key: str, **kw) -> str:
+    return t(key, L(), **kw)
+
+
+def status_label(s: str) -> str:
+    return T(f"st_{s}")
 
 st.markdown("""
 <style>
@@ -84,10 +97,10 @@ def run_automation(df: pd.DataFrame) -> list[str]:
     msgs = []
     p = predictor()
     for _, row in df[df["status"] == "red"].iterrows():
-        wo, alert = automate(row, p.explain(row))
+        wo, alert = automate(row, p.explain(row, lang=L()))
         status = ("alert sent ✅" if alert and alert.get("delivered") else
                   f"alert: {alert.get('skipped') or alert.get('info')}" if alert else "")
-        msgs.append(f"Machine {int(row['machineID'])}: work order **{wo['id']}** → {wo['assigned_to']} · {status}")
+        msgs.append(f"{T('machine')} {int(row['machineID'])}: work order **{wo['id']}** → {wo['assigned_to']} · {status}")
     return msgs
 
 
@@ -104,42 +117,42 @@ def fleet_tiles(df: pd.DataFrame, per_row: int = 10):
 def kpis(df: pd.DataFrame):
     c = df["status"].value_counts()
     a, b, d, e = st.columns(4)
-    a.metric("Machines", len(df))
-    b.metric("🟢 Healthy", int(c.get("green", 0)))
-    d.metric("🟡 Watch", int(c.get("yellow", 0)))
-    e.metric("🔴 At risk (24h)", int(c.get("red", 0)))
+    a.metric(T("kpi_machines"), len(df))
+    b.metric(T("st_green"), int(c.get("green", 0)))
+    d.metric(T("st_yellow"), int(c.get("yellow", 0)))
+    e.metric(T("kpi_red"), int(c.get("red", 0)))
 
 
 def machine_detail(row: pd.Series, sensor_hist: pd.DataFrame | None):
     p = predictor()
     comp = row["likely_component"]
     reasons = p.explain(row)
+    shown = p.explain(row, lang=L())
     left, right = st.columns([1, 1.4])
     with left:
-        st.markdown(f"### Machine {int(row['machineID'])} — {STATUS_LABEL[row['status']]}")
-        st.metric("Failure risk (next 24h)", f"{row['risk']*100:.1f}%")
-        st.markdown(f"**Most likely part:** {COMPONENT_INFO[comp]['name']} (`{comp}`) · "
-                    f"{COMPONENT_INFO[comp]['urdu']}")
-        st.markdown("**Why (explained):**")
-        for r in reasons:
+        st.markdown(f"### {T('machine')} {int(row['machineID'])} — {status_label(row['status'])}")
+        st.metric(T("risk_metric"), f"{row['risk']*100:.1f}%")
+        st.markdown(f"**{T('likely_part')}:** {part(comp, L())} (`{comp}`)")
+        st.markdown(f"**{T('why')}:**")
+        for r in shown:
             st.markdown(f"- {r}")
         from src.history import history_summary
-        with st.expander("📜 Repair history of this machine", expanded=row["status"] != "green"):
+        with st.expander(T("history_exp"), expanded=row["status"] != "green"):
             for line in history_summary(int(row["machineID"]), comp, row.get("datetime")):
                 st.markdown(f"- {line}")
         b1, b2 = st.columns(2)
-        if b1.button("📝 Create work order", key=f"wo_{row['machineID']}_{row.get('datetime')}"):
+        if b1.button(T("btn_wo"), key=f"wo_{row['machineID']}_{row.get('datetime')}"):
             wo, _ = automate(row, reasons, send_alert=False)
-            st.success(f"Work order {wo['id']} assigned to {wo['assigned_to']} ({wo['trade']})")
+            st.success(T("wo_assigned", id=wo["id"], who=wo["assigned_to"], trade=wo["trade"]))
             st.code(workorders.to_text(wo))
-        if b2.button("🔔 Alert supervisor", key=f"al_{row['machineID']}_{row.get('datetime')}"):
+        if b2.button(T("btn_alert"), key=f"al_{row['machineID']}_{row.get('datetime')}"):
             wo, alert = automate(row, reasons, send_alert=False)
             alert = alerts.alert_red_machine(int(row["machineID"]), float(row["risk"]), comp,
                                              COMPONENT_INFO[comp]["name"], reasons, wo, force=True)
             if alert.get("delivered"):
-                st.success("Telegram alert sent to supervisor ✅")
+                st.success(T("alert_sent"))
             else:
-                st.warning(f"Alert logged in app; Telegram: {alert.get('info')}")
+                st.warning(T("alert_logged", info=alert.get("info")))
     with right:
         if sensor_hist is not None and len(sensor_hist):
             h = sensor_hist.melt(id_vars="datetime", value_vars=SENSORS, var_name="sensor", value_name="value")
@@ -148,25 +161,21 @@ def machine_detail(row: pd.Series, sensor_hist: pd.DataFrame | None):
             fig.update_yaxes(matches=None, title_text="")
             fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
             fig.update_layout(margin=dict(l=10, r=10, t=30, b=10), showlegend=False,
-                              title="Sensor readings (last 7 days)")
+                              title=T("chart_title"))
             st.plotly_chart(fig, use_container_width=True)
 
 
 # ---------------------------------------------------------------- pages
 def page_dashboard():
-    st.title("🏭 Fleet health dashboard")
-    st.caption("Every machine scored by the failure-prediction model: will it fail in the next 24 hours? "
-               "The dataset covers 2015, so the plant clock below replays that year's unseen test period "
-               "(Oct–Dec 2015) hour by hour.")
+    st.title(T("dash_title"))
+    st.caption(T("dash_caption"))
     times = timeline()
     c1, c2 = st.columns([3, 1])
     with c1:
-        ts = st.select_slider("🕒 Plant clock", options=times, value=DEMO_TIME,
+        ts = st.select_slider(T("plant_clock"), options=times, value=DEMO_TIME,
                               format_func=lambda t: pd.Timestamp(t).strftime("%d %b %Y %H:%M"))
     with c2:
-        auto = st.toggle("⚡ Auto work orders + alerts", value=False,
-                         help="When on, every 🔴 machine at this time gets a work order and a Telegram "
-                              "alert automatically (max one alert per machine every 6 hours).")
+        auto = st.toggle(T("auto_toggle"), value=False, help=T("auto_help"))
     df = fleet_at(pd.Timestamp(ts))
     kpis(df)
     fleet_tiles(df)
@@ -174,84 +183,85 @@ def page_dashboard():
         for m in run_automation(df):
             st.toast(m)
     elif (df["status"] == "red").any():
-        if st.button(f"⚡ Create work orders + alert supervisor for {int((df.status=='red').sum())} 🔴 machine(s)"):
+        if st.button(T("run_auto_btn", n=int((df.status == "red").sum()))):
             for m in run_automation(df):
                 st.markdown("- " + m)
 
     st.divider()
     ranked = df.sort_values("risk", ascending=False)
     options = ranked["machineID"].astype(int).tolist()
-    mid = st.selectbox("Inspect machine (sorted by risk)", options,
-                       format_func=lambda m: f"Machine {m} — {STATUS_EMOJI[df.set_index('machineID').loc[m, 'status']]} "
+    mid = st.selectbox(T("inspect"), options,
+                       format_func=lambda m: f"{T('machine')} {m} — {STATUS_EMOJI[df.set_index('machineID').loc[m, 'status']]} "
                                              f"{df.set_index('machineID').loc[m, 'risk']*100:.0f}%")
     row = df[df["machineID"] == mid].iloc[0]
     tf = test_features()
     hist = tf[(tf.machineID == mid) & (tf.datetime <= ts) & (tf.datetime > pd.Timestamp(ts) - pd.Timedelta(days=7))]
     machine_detail(row, hist[["datetime"] + SENSORS])
 
-    with st.expander("🔎 Did the prediction come true? (ground truth from the failure log)"):
+    with st.expander(T("truth_exp")):
         actual = row["label"]
         if actual != "none":
-            st.success(f"Yes — machine {mid} really had a **{actual}** failure within 24 hours of this moment.")
+            st.success(T("truth_yes", m=mid, c=actual))
         else:
-            st.info(f"No failure of machine {mid} in the 24 hours after this moment.")
+            st.info(T("truth_no", m=mid))
         table = ranked[["machineID", "status", "risk", "likely_component", "label"]].head(15).copy()
         table["risk"] = (table["risk"] * 100).round(1)
-        table.columns = ["Machine", "Status", "Risk %", "Predicted part", "Actual failure in next 24h"]
+        table["status"] = table["status"].map(status_label)
+        table.columns = T("tbl_cols").split("|")
         st.dataframe(table, hide_index=True, use_container_width=True)
 
 
 def page_new_data():
-    st.title("🧪 Test with new sensor readings")
-    st.markdown("Type or upload **new hourly sensor rows** (`machineID, volt, rotate, pressure, vibration`, "
-                "optional `datetime`). They are added to the end of that machine's history and the model "
-                "re-scores it instantly. A 🔴 result creates a work order and alerts the supervisor.")
+    st.title(T("new_title"))
+    st.markdown(T("new_intro"))
+    names = T("presets").split("|")
     presets = {
-        "Normal readings (machine 40)": pd.DataFrame({"machineID": [40] * 3, "volt": [171, 169, 172],
+        names[0]: pd.DataFrame({"machineID": [40] * 3, "volt": [171, 169, 172],
                                                      "rotate": [452, 449, 455], "pressure": [101, 99, 100],
                                                      "vibration": [40, 41, 39]}),
-        "Vibration rising — coupling/alignment (machine 24)": pd.DataFrame(
+        names[1]: pd.DataFrame(
             {"machineID": [24] * 4, "volt": [170] * 4, "rotate": [450] * 4, "pressure": [100] * 4,
              "vibration": [58, 63, 68, 72]}),
-        "Voltage spike — electrical (machine 36)": pd.DataFrame(
+        names[2]: pd.DataFrame(
             {"machineID": [36] * 3, "volt": [228, 236, 241], "rotate": [445] * 3, "pressure": [101] * 3,
              "vibration": [41] * 3}),
-        "Pressure surge — pump seal (machine 30)": pd.DataFrame(
+        names[3]: pd.DataFrame(
             {"machineID": [30] * 3, "volt": [170] * 3, "rotate": [450] * 3, "pressure": [162, 170, 178],
              "vibration": [40] * 3}),
     }
-    choice = st.selectbox("Start from an example (then edit any cell)", list(presets))
-    uploaded = st.file_uploader("…or upload a CSV", type=["csv"])
+    idx = st.selectbox(T("preset_label"), range(len(names)), format_func=lambda i: names[i])
+    choice = names[idx]
+    uploaded = st.file_uploader(T("upload"), type=["csv"])
     base = pd.read_csv(uploaded) if uploaded else presets[choice]
-    rows = st.data_editor(base, num_rows="dynamic", use_container_width=True, key=f"editor_{choice}_{bool(uploaded)}")
-    auto = st.toggle("⚡ Auto work order + Telegram alert when a machine turns 🔴", value=True)
-    if st.button("▶️ Predict", type="primary"):
+    rows = st.data_editor(base, num_rows="dynamic", use_container_width=True, key=f"editor_{idx}_{bool(uploaded)}")
+    auto = st.toggle(T("auto_new"), value=True)
+    if st.button(T("predict"), type="primary"):
         try:
-            with st.spinner("Re-scoring machines with the new rows…"):
+            with st.spinner(T("rescoring")):
                 res = live_predict(rows)
         except Exception as e:
-            st.error(f"Could not read the rows: {e}")
+            st.error(T("bad_rows", e=e))
             return
         touched = res[res["updated_by_new_rows"]]
         st.session_state["last_new_rows"] = (rows, touched)
         for _, row in touched.iterrows():
-            st.markdown(f"## Machine {int(row['machineID'])}: {STATUS_LABEL[row['status']]} — "
-                        f"risk {row['risk']*100:.1f}%")
+            st.markdown(f"## {T('machine')} {int(row['machineID'])}: {status_label(row['status'])} — "
+                        f"{T('risk_word')} {row['risk']*100:.1f}%")
             reasons = predictor().explain(row)
-            st.markdown(f"**Likely part:** {COMPONENT_INFO[row['likely_component']]['name']}  \n"
-                        f"ML model risk {row['model_risk']*100:.1f}% · safety-limit check "
-                        f"{'triggered' if row['rule_risk'] > 0 else 'ok'}")
-            for r in reasons:
+            st.markdown(f"**{T('likely_part')}:** {part(row['likely_component'], L())}  \n"
+                        + T("model_vs_rule", m=f"{row['model_risk']*100:.1f}",
+                            r=T("triggered") if row["rule_risk"] > 0 else T("ok")))
+            for r in predictor().explain(row, lang=L()):
                 st.markdown(f"- {r}")
             if row["status"] == "red" and auto:
                 wo, alert = automate(row, reasons)
-                st.success(f"Work order **{wo['id']}** created ({wo['priority']}) and assigned to "
-                           f"**{wo['assigned_to']}** ({wo['trade']}).")
+                st.success(T("wo_created", id=wo["id"], prio=wo["priority"], who=wo["assigned_to"],
+                             trade=wo["trade"]))
                 st.code(workorders.to_text(wo))
                 if alert and alert.get("delivered"):
-                    st.success("🔔 Telegram alert sent to the supervisor.")
+                    st.success("🔔 " + T("alert_sent"))
                 elif alert:
-                    st.warning(f"🔔 Alert logged in the app. Telegram: {alert.get('skipped') or alert.get('info')}")
+                    st.warning("🔔 " + T("alert_logged", info=alert.get("skipped") or alert.get("info")))
             hist = recent_telemetry()
             h = hist[hist.machineID == row["machineID"]].tail(72)
             new = rows[rows["machineID"].astype(int) == int(row["machineID"])].copy() if "machineID" in rows else None
@@ -265,24 +275,15 @@ def page_new_data():
                                          marker=dict(size=3)))
             fig.add_vrect(x0=new["datetime"].min() if new is not None and len(new) else h["datetime"].max(),
                           x1=h["datetime"].max(), fillcolor="orange", opacity=0.15, line_width=0,
-                          annotation_text="new rows")
-            fig.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10), title="Last 3 days + new rows")
+                          annotation_text=T("new_rows"))
+            fig.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10), title=T("new_chart"))
             st.plotly_chart(fig, use_container_width=True)
 
 
 def page_ask():
-    st.title("🔧 Ask the AI Maintenance Engineer")
-    st.markdown("Describe the problem in **English, Urdu or Roman Urdu** — by text or voice. "
-                "The answer comes back in the same language with repair steps and **manual page numbers**.  \n"
-                "<span class='urdu'>مسئلہ اردو میں لکھیں یا بول کر بتائیں</span>", unsafe_allow_html=True)
-    examples = [
-        "Motor is overheating while running, what should I check?",
-        "motor bohat garam ho rahi hai aur awaaz aa rahi hai",
-        "پمپ سے پانی کم آ رہا ہے",
-        "Machine 17 pe phir se noise aa raha hai, pehle kya hua tha?",
-        "The motor-protective circuit breaker trips as soon as I switch on",
-        "bearing mein grease kab dalni chahiye?",
-    ]
+    st.title(T("ask_title"))
+    st.markdown(T("ask_intro"))
+    examples = EXAMPLES[L()]
     ex_cols = st.columns(3)
     for i, ex in enumerate(examples):
         if ex_cols[i % 3].button(ex, key=f"ex{i}", use_container_width=True):
@@ -290,20 +291,24 @@ def page_ask():
 
     c1, c2 = st.columns([3, 1])
     with c2:
-        machine = st.number_input("Machine no. (optional)", min_value=0, max_value=999, value=0, step=1,
-                                  help="0 = not about a specific machine")
-        audio = st.audio_input("🎤 Speak (Urdu / English)")
+        machine = st.number_input(T("machine_no"), min_value=0, max_value=999, value=0, step=1,
+                                  help=T("machine_help"))
+        reply_opts = [None, "english", "roman_urdu", "urdu"]
+        reply_names = {None: T("answer_auto"), "english": "English", "roman_urdu": "Roman Urdu (Hinglish)",
+                       "urdu": "اردو (Urdu)"}
+        reply = st.selectbox(T("answer_lang"), reply_opts, format_func=lambda o: reply_names[o])
+        audio = st.audio_input(T("speak"))
         if audio is not None and st.session_state.get("last_audio") != audio.getvalue()[:2000]:
             st.session_state["last_audio"] = audio.getvalue()[:2000]
             try:
-                with st.spinner("Transcribing with Whisper…"):
+                with st.spinner(T("transcribing")):
                     st.session_state["question"] = llm.transcribe(audio.getvalue(), "voice.wav")
             except Exception as e:
-                st.error(f"Voice input failed: {e}")
+                st.error(T("voice_fail", e=e))
     with c1:
-        q = st.text_area("Your problem", key="question", height=110,
+        q = st.text_area(T("your_problem"), key="question", height=110,
                          placeholder="e.g. motor bohat garam ho rahi hai aur awaaz aa rahi hai")
-    if st.button("🔍 Get repair steps", type="primary", disabled=not (q or "").strip()):
+    if st.button(T("get_steps"), type="primary", disabled=not (q or "").strip()):
         from src.agent import ask
         manual_search()
         status = None
@@ -312,11 +317,12 @@ def page_ask():
             m = live[live.machineID == machine]
             if len(m):
                 r = m.iloc[0]
-                status = {"status": STATUS_LABEL[r["status"]], "risk_24h": f"{r['risk']*100:.0f}%",
+                status = {"status": t(f"st_{r['status']}", "en"), "risk_24h": f"{r['risk']*100:.0f}%",
                           "likely_part": COMPONENT_INFO[r["likely_component"]]["name"],
                           "signals": "; ".join(predictor().explain(r)[:3])}
-        with st.spinner("Reading the manuals and repair history…"):
-            st.session_state["answer"] = ask(q, machine_id=int(machine) if machine else None, machine_status=status)
+        with st.spinner(T("reading")):
+            st.session_state["answer"] = ask(q, machine_id=int(machine) if machine else None, machine_status=status,
+                                             reply_language=reply)
     a = st.session_state.get("answer")
     if a:
         show_answer(a)
@@ -326,139 +332,121 @@ def show_answer(a):
     rtl = a.language == "urdu"
     wrap = (lambda s: f"<div class='urdu'>{s}</div>") if rtl else (lambda s: s)
     lang_badge = {"english": "English", "urdu": "اردو", "roman_urdu": "Roman Urdu"}[a.language]
-    st.caption(f"Detected language: **{lang_badge}** · understood as: _{a.english}_ · "
-               f"answered by {a.provider}")
+    st.caption(T("detected", l=lang_badge, e=a.english, p=a.provider))
     if a.offline:
-        st.warning("Both AI providers are unavailable right now — showing the manual's troubleshooting table.")
-    st.markdown(wrap(f"**{a.answer}**"), unsafe_allow_html=True)
+        st.warning(T("offline"))
+    st.markdown(wrap(f"<b>{a.answer}</b>") if rtl else f"**{a.answer}**", unsafe_allow_html=True)
     if a.safety:
         st.markdown(wrap(f"⚠️ {a.safety}"), unsafe_allow_html=True)
     steps_md = "".join(f"<div class='step'>{i}. {s}</div>" for i, s in enumerate(a.steps, 1))
     st.markdown(wrap(steps_md) if rtl else "\n".join(f"{i}. {s}" for i, s in enumerate(a.steps, 1)),
                 unsafe_allow_html=True)
     if a.citations:
-        st.info("📖 Manual reference: " + " · ".join(f"**{c['manual']}, page {c['page']}**" for c in a.citations))
+        st.info(T("manual_ref") + ": " + " · ".join(f"**{c['manual']}, {T('page')} {c['page']}**" for c in a.citations))
     if a.history_note or a.history_lines:
-        with st.expander("📜 Repair history used", expanded=bool(a.history_note)):
+        with st.expander(T("hist_used"), expanded=bool(a.history_note)):
             if a.history_note:
                 st.markdown(wrap(a.history_note), unsafe_allow_html=True)
             for line in a.history_lines:
                 st.markdown(f"- {line}")
-    with st.expander("📄 Manual excerpts the answer is based on"):
+    with st.expander(T("excerpts")):
         for h in a.sources:
-            st.markdown(f"**{h.manual} — page {h.page}** (match {h.score:.2f})")
+            st.markdown(f"**{h.manual} — {T('page')} {h.page}** (match {h.score:.2f})")
             st.text(h.text[:700])
-    mid = a.machine_id or st.number_input("Machine for the work order", 1, 999, 1, key="wo_mid")
-    if st.button("📝 Create work order from this answer"):
+    mid = a.machine_id or st.number_input(T("wo_machine"), 1, 999, 1, key="wo_mid")
+    if st.button(T("wo_from_answer")):
         wo = workorders.create(
             machine_id=int(mid), problem=a.english, component=a.likely_component,
             status={"P1 - Critical": "red", "P2 - High": "yellow"}.get(a.priority, "green"),
             steps=a.steps, references=a.citations, source="technician", language=a.language,
         )
-        st.success(f"Work order {wo['id']} assigned to {wo['assigned_to']} ({wo['trade']}).")
+        st.success(T("wo_assigned", id=wo["id"], who=wo["assigned_to"], trade=wo["trade"]))
         st.code(workorders.to_text(wo))
 
 
 def page_workorders():
-    st.title("📋 Work orders")
+    st.title(T("wo_title"))
     orders = workorders.load_all()
     if not orders:
-        st.info("No work orders yet. They are created automatically when a machine turns 🔴, "
-                "or from an AI answer.")
+        st.info(T("wo_none"))
         return
     df = pd.DataFrame(orders)
     c = df["status"].value_counts()
     a, b, d = st.columns(3)
-    a.metric("Open", int(c.get("Open", 0)))
-    b.metric("In progress", int(c.get("In progress", 0)))
-    d.metric("Closed", int(c.get("Closed", 0)))
+    a.metric(T("wo_open"), int(c.get("Open", 0)))
+    b.metric(T("wo_prog"), int(c.get("In progress", 0)))
+    d.metric(T("wo_closed"), int(c.get("Closed", 0)))
     show = df[["id", "created_at", "machine_id", "part", "priority", "assigned_to", "status", "source"]]
     st.dataframe(show.iloc[::-1], hide_index=True, use_container_width=True)
-    st.download_button("⬇️ Download all (CSV)", df.drop(columns=["steps", "references", "reasons"]).to_csv(index=False),
+    st.download_button(T("download"), df.drop(columns=["steps", "references", "reasons"]).to_csv(index=False),
                        "work_orders.csv", "text/csv")
     for wo in reversed(orders[-20:]):
-        with st.expander(f"{wo['id']} · Machine {wo['machine_id']} · {wo['priority']} · {wo['status']}"):
+        with st.expander(f"{wo['id']} · {T('machine')} {wo['machine_id']} · {wo['priority']} · {wo['status']}"):
             st.code(workorders.to_text(wo))
-            new = st.selectbox("Status", ["Open", "In progress", "Closed"],
-                               index=["Open", "In progress", "Closed"].index(wo["status"]), key=f"st_{wo['id']}")
+            opts = ["Open", "In progress", "Closed"]
+            nice = {"Open": T("wo_open"), "In progress": T("wo_prog"), "Closed": T("wo_closed")}
+            new = st.selectbox(T("status"), opts, index=opts.index(wo["status"]), key=f"st_{wo['id']}",
+                               format_func=lambda o: nice[o])
             if new != wo["status"]:
                 workorders.update_status(wo["id"], new)
                 st.rerun()
 
 
 def page_alerts():
-    st.title("🔔 Supervisor alerts")
+    st.title(T("al_title"))
     ready = alerts.telegram_ready()
-    st.markdown(f"Telegram bot: {'✅ configured' if ready else '❌ not configured (set TELEGRAM_BOT_TOKEN)'}")
+    st.markdown(T("al_bot_ok") if ready else T("al_bot_no"))
     if ready:
         cid = alerts.chat_id()
-        st.markdown(f"Supervisor chat: {'✅ connected' if cid else '⏳ open the bot in Telegram and press **Start**, then reload'}")
-        if st.button("Send test message"):
+        st.markdown(T("al_chat_ok") if cid else T("al_chat_no"))
+        if st.button(T("al_test")):
             ok, info = alerts.send_telegram("✅ Test from AI Maintenance Engineer: alerts are working.")
             (st.success if ok else st.error)(info)
     log = alerts.load_log()
     if log:
         df = pd.DataFrame(log)[["time", "machine_id", "risk", "channel", "delivered", "info"]].iloc[::-1]
         st.dataframe(df, hide_index=True, use_container_width=True)
-        with st.expander("Last alert text"):
+        with st.expander(T("al_last")):
             st.text(log[-1]["text"])
     else:
-        st.info("No alerts yet.")
+        st.info(T("al_none"))
 
 
 def page_accuracy():
-    st.title("📊 Prediction accuracy report")
+    st.title(T("acc_title"))
     m = metrics()
-    st.markdown(f"**Task:** {m['task']}  \n"
-                f"Trained on **{m['train_period']}**, threshold tuned on **{m['valid_period']}**, "
-                f"tested on **unseen {m['test_period']}** ({m['rows']['test']:,} machine-time points, "
-                f"{m['positives_test']:,} of them within 24h of a real failure).")
+    st.markdown(T("acc_intro", tr=m["train_period"], va=m["valid_period"], te=m["test_period"],
+                  n=m["rows"]["test"], p=m["positives_test"]))
     full = m.get("full_system_at_red", m["binary_at_red"])
     a, b, c, d = st.columns(4)
-    a.metric("Precision", f"{full['precision']*100:.1f}%", help="Of the 🔴 warnings, how many were real")
-    b.metric("Recall", f"{full['recall']*100:.1f}%", help="Of the real pre-failure moments, how many were flagged")
-    c.metric("F1 score", f"{full['f1']:.3f}")
-    d.metric("Failures caught", f"{m['failure_events_caught']}/{m['failure_events_test']}",
-             help="Real failures in the test period flagged 🔴 at least once in the 24h before")
-    st.success(f"On average the system warned **{m['avg_warning_hours']} hours before** the failure. "
-               f"ROC-AUC {m['roc_auc']}, PR-AUC {m['pr_auc']}. "
-               f"Correct failing part identified in {m['component_accuracy_on_failures']*100:.1f}% of cases.")
+    a.metric(T("precision"), f"{full['precision']*100:.1f}%", help=T("precision_help"))
+    b.metric(T("recall"), f"{full['recall']*100:.1f}%", help=T("recall_help"))
+    c.metric(T("f1"), f"{full['f1']:.3f}")
+    d.metric(T("caught"), f"{m['failure_events_caught']}/{m['failure_events_test']}", help=T("caught_help"))
+    st.success(T("acc_summary", h=m["avg_warning_hours"], roc=m["roc_auc"], pr=m["pr_auc"],
+                 c=f"{m['component_accuracy_on_failures']*100:.1f}"))
     cm = full["confusion_matrix"]
     fig = px.imshow([[cm[0][0], cm[0][1]], [cm[1][0], cm[1][1]]], text_auto=True,
                     x=["Predicted OK", "Predicted 🔴"], y=["Actually OK", "Failure within 24h"],
-                    color_continuous_scale="Oranges", title="Confusion matrix (test period)")
+                    color_continuous_scale="Oranges", title=T("cm_title"))
     fig.update_layout(height=380, coloraxis_showscale=False)
     l, r = st.columns(2)
     l.plotly_chart(fig, use_container_width=True)
     rows = []
     for name in ["comp1", "comp2", "comp3", "comp4"]:
         pc = m["per_class"][name]
-        rows.append({"Part": f"{name} — {COMPONENT_INFO[name]['name']}", "Precision": round(pc["precision"], 3),
+        rows.append({"Part": f"{name} — {part(name, L())}", "Precision": round(pc["precision"], 3),
                      "Recall": round(pc["recall"], 3), "F1": round(pc["f1-score"], 3), "Cases": int(pc["support"])})
-    r.markdown("**Per-component results**")
+    r.markdown(T("per_comp"))
     r.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-    r.markdown(f"Thresholds: 🟡 risk ≥ {m['thresholds']['yellow']}, 🔴 risk ≥ {m['thresholds']['red']} "
-               "(red threshold chosen for best F1 on the validation months, never on the test months).")
-    with st.expander("ML model only vs. full system (ML + safety limits)"):
+    r.markdown(T("thresholds", y=m["thresholds"]["yellow"], r=m["thresholds"]["red"]))
+    with st.expander(T("model_vs_full")):
         st.json({"ml_model_only": m["binary_at_red"], "full_system": full})
 
 
 def page_about():
-    st.title("ℹ️ How it works")
-    st.markdown("""
-**Problem:** Pakistani textile, cement, pharma and food plants lose lakhs of rupees per hour of unplanned
-downtime; repair knowledge lives in a few senior technicians' heads; manuals are long English PDFs.
-
-**What this system does**
-1. **Predicts failures** — XGBoost on hourly voltage / rotation / pressure / vibration, error logs and
-   maintenance history (Microsoft Azure Predictive Maintenance dataset, 100 machines, 1 year), plus
-   engineering safety limits. Every machine is shown 🟢 / 🟡 / 🔴 with the reason.
-2. **Guides the technician** — questions in English, Urdu or Roman Urdu (text or voice via Whisper) are
-   answered with repair steps and page numbers from real manufacturer manuals (ABB motors, Grundfos
-   pumps) using retrieval-augmented generation, plus the machine's own repair history.
-3. **Does the paperwork** — work orders with priority, steps and the right technician; Telegram alert to
-   the supervisor when a machine turns 🔴.
-""")
+    st.title(T("about_title"))
+    st.markdown(T("about_body"))
     st.code("""Sensor rows ─► features (24h trends, errors, part age) ─► XGBoost + safety limits ─► 🟢🟡🔴 dashboard
                                                                        └─► 🔴 ─► work order ─► Telegram alert
 Technician text / voice ─► Whisper (Groq) ─► language detect ─► LLM: understand + translate
@@ -466,25 +454,28 @@ Technician text / voice ─► Whisper (Groq) ─► language detect ─► LLM:
       ├─► repair history (maintenance + error + failure logs)
       └─► LLM answer in same language + page references ─► optional work order""", language="text")
     s = llm.spend_summary()
-    st.caption(f"LLM: Gemini (primary, capped at ${s['gemini_budget_usd']:.2f}; used ${s.get('gemini_usd', 0):.3f}) "
-               f"→ Groq (free fallback) → offline manual tables. Calls: Gemini {s.get('gemini_calls', 0)}, "
-               f"Groq {s.get('groq_calls', 0)}.")
+    st.caption(T("spend", b=s["gemini_budget_usd"], u=s.get("gemini_usd", 0), g=s.get("gemini_calls", 0),
+                 q=s.get("groq_calls", 0)))
 
 
 # ---------------------------------------------------------------- navigation
 PAGES = {
-    "🏭 Fleet dashboard": page_dashboard,
-    "🔧 Ask the AI engineer": page_ask,
-    "🧪 Test new sensor data": page_new_data,
-    "📋 Work orders": page_workorders,
-    "🔔 Alerts": page_alerts,
-    "📊 Accuracy report": page_accuracy,
-    "ℹ️ How it works": page_about,
+    "nav_dashboard": page_dashboard,
+    "nav_ask": page_ask,
+    "nav_new": page_new_data,
+    "nav_wo": page_workorders,
+    "nav_alerts": page_alerts,
+    "nav_acc": page_accuracy,
+    "nav_about": page_about,
 }
 with st.sidebar:
-    st.markdown("## 🛠️ AI Maintenance Engineer")
-    st.caption("for Pakistani factories · Infinity Hack '26")
-    page = st.radio("Go to", list(PAGES), label_visibility="collapsed")
+    st.selectbox(T("lang_label"), list(LANGS), format_func=lambda k: LANGS[k], key="ui_lang")
+    st.markdown(f"## 🛠️ {T('app_name')}")
+    st.caption(T("app_sub"))
+    page = st.radio("nav", list(PAGES), format_func=T, label_visibility="collapsed")
     st.divider()
-    st.caption("Predict failures · guide technicians in Urdu/English · automate the paperwork")
+    st.caption(T("app_tag"))
+if L() == "ur":
+    st.markdown("<style>[data-testid='stMarkdownContainer'], h1, h2, h3, [data-testid='stCaptionContainer']"
+                "{direction: rtl; text-align: right;}</style>", unsafe_allow_html=True)
 PAGES[page]()

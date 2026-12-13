@@ -14,7 +14,10 @@ This project is an **AI employee for the maintenance team** that does three jobs
 | 🗣️ **Guides the technician** | The technician asks in **English, Urdu or Roman Urdu**, by **text or voice** (*"motor bohat garam ho rahi hai aur awaaz aa rahi hai"*). Repair steps come back **in the same language**, with the **manual page number** and the machine's own repair history. |
 | 📋 **Does the paperwork** | Creates **work orders** (machine, problem, priority, steps, assigned technician) automatically and sends the supervisor a **Telegram alert** when a machine turns 🔴. |
 
-**Live demo:** _add your Hugging Face Space link here_
+**Live demo:** https://ai-maintenance-engineer-pk.streamlit.app  
+**Demo video script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · **Pitch deck:** [docs/Pitch_Deck.pptx](docs/Pitch_Deck.pptx)
+
+**Whole-site language switch:** the sidebar has a 🌐 language picker — English, Roman Urdu (Hinglish) or Urdu. Every page, the machine explanations ("Vibration pichle 24 ghante mein 36% barh gaya") and the example questions follow it. On the Ask page the technician can also choose the answer language, or keep the default: reply in the same language as the question.
 
 ---
 
@@ -83,6 +86,7 @@ LLM providers: Gemini 3.5 Flash-Lite (primary, hard $5 spend cap) ─► Groq gp
 | `src/predictor.py` | Scoring, safety limits, explanations, live prediction on new rows |
 | `src/rag.py` | PDF ingestion, troubleshooting-table extraction, hybrid FAISS + TF-IDF search |
 | `src/agent.py` | Technician assistant (understand → retrieve → answer in the same language) |
+| `src/i18n.py` | Interface text in English, Roman Urdu (Hinglish) and Urdu for the language switch |
 | `src/language.py` | Urdu / Roman Urdu / English detection plus an offline glossary |
 | `src/history.py` | Repair-history search over the maintenance, error and failure logs |
 | `src/workorders.py` | Work-order creation, priority, technician assignment |
