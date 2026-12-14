@@ -14,3 +14,6 @@ data/
 # runtime state (work orders, alert log, LLM spend)
 state/
 .claude/
+
+# private notes (not for the public repo)
+docs/DEMO_SCRIPT.md
