@@ -189,6 +189,8 @@ const S = {
   chart_new: ['{s}: past days + your rows', '{s}: pichle din + aap ki rows', '{s}: پچھلے دن + آپ کی قطاریں'],
   your_rows: ['your rows', 'aap ki rows', 'آپ کی قطاریں'],
   danger_line: ['danger line {v}', 'danger line {v}', 'خطرے کی لائن {v}'],
+  alert_sent_group: ['WhatsApp alert sent to the "Ustad Alerts" group', 'WhatsApp alert "Ustad Alerts" group mein bhej diya', 'واٹس ایپ الرٹ "Ustad Alerts" گروپ میں بھیج دیا'],
+  alert_not_sent: ['Alert not sent: {why}', 'Alert nahi gaya: {why}', 'الرٹ نہیں گیا: {why}'],
   wo_for_team: ['Work order {id} made for {who} ({trade})', 'Work order {id} {who} ({trade}) ke liye bana', 'ورک آرڈر {id} {who} ({trade}) کے لیے بنا'],
   new_empty: ['Pick an example or type readings, then press Check.', 'Koi example chunein ya readings likhein, phir Check dabayein.', 'کوئی مثال چنیں یا ریڈنگز لکھیں، پھر چیک دبائیں۔'],
   bad_rows: ['Could not read these rows: {e}', 'Yeh rows samajh nahi aayin: {e}', 'یہ قطاریں سمجھ نہیں آئیں: {e}'],

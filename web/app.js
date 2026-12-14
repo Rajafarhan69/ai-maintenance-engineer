@@ -684,7 +684,10 @@ async function pageNew(view) {
       <div style="display:flex;flex-direction:column;gap:8px">${r.reasons.slice(0, 3).map((t, i) => `<div class="reason" style="animation-delay:${(0.3 + i * 0.06).toFixed(2)}s"><span style="width:9px;height:9px;border-radius:50%;background:${i === 0 && red ? '#FF5B4A' : '#A6F4EA'};margin-top:7px;flex-shrink:0;box-shadow:0 0 8px currentColor"></span><span>${esc(t)}</span></div>`).join('')}</div>
       <div style="flex:1;min-height:150px;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.2);border-radius:20px;padding:14px 16px">
         <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--light)"><span>${T('chart_new', { s: T('s_' + r.sensor) })}</span><span>${r.unit}</span></div>${resultChart(r)}</div>
-      ${r.work_order ? `<a href="#/wo" style="display:flex;gap:12px;align-items:center;background:var(--mist);color:var(--deep);border-radius:16px;padding:12px 14px;font-size:14px;font-weight:800">${CHECK}${T('wo_for_team', { id: r.work_order.id, who: esc(r.work_order.assigned_to), trade: esc(r.work_order.trade) })}</a>` : ''}`;
+      ${r.work_order ? `<a href="#/wo" style="display:flex;gap:12px;align-items:center;background:var(--mist);color:var(--deep);border-radius:16px;padding:12px 14px;font-size:14px;font-weight:800">${CHECK}${T('wo_for_team', { id: r.work_order.id, who: esc(r.work_order.assigned_to), trade: esc(r.work_order.trade) })}</a>` : ''}
+      ${r.alert ? (r.alert.delivered
+        ? `<a href="#/get" style="display:flex;gap:12px;align-items:center;background:#25D366;color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;font-weight:800">${CHECK}${T('alert_sent_group')}</a>`
+        : `<a href="#/alerts" style="display:flex;gap:12px;align-items:center;background:rgba(166,244,234,.12);color:var(--mist);border-radius:16px;padding:12px 14px;font-size:13px;font-weight:700">${WARN}${T('alert_not_sent', { why: esc(r.alert.info || '') })}</a>`) : ''}`;
     }).join('<hr style="border:0;border-top:1px solid rgba(166,244,234,.2);width:100%">');
   };
   view.innerHTML = `

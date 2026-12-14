@@ -86,8 +86,9 @@ def _machine_brief(r: pd.Series, lang: str) -> dict:
             "component": comp, "part": part(comp, lang)}
 
 
-def _automate(row: pd.Series, lang: str, send_alert: bool = True) -> tuple[dict, dict | None]:
-    """Red machine -> work order (+ supervisor alert). Same rules as the Streamlit app."""
+def _automate(row: pd.Series, lang: str, send_alert: bool = True, force: bool = False) -> tuple[dict, dict | None]:
+    """Red machine -> work order (+ supervisor alert). Same rules as the Streamlit app.
+    force: a check a person pressed always alerts (the 6-hour repeat limit is for automatic checks)."""
     p = get_predictor()
     reasons = p.explain(row)
     comp = row["likely_component"]
@@ -99,7 +100,7 @@ def _automate(row: pd.Series, lang: str, send_alert: bool = True) -> tuple[dict,
     alert = None
     if send_alert:
         alert = alerts.alert_red_machine(int(row["machineID"]), float(row["risk"]), comp,
-                                         COMPONENT_INFO[comp]["name"], reasons, wo)
+                                         COMPONENT_INFO[comp]["name"], reasons, wo, force=force)
     return wo, alert
 
 
@@ -233,7 +234,7 @@ async def predict(request: Request):
             item["new"] = []
         if row["status"] == "red" and auto:
             with _lock:
-                wo, alert = await run_in_threadpool(_automate, row, lang, True)
+                wo, alert = await run_in_threadpool(_automate, row, lang, True, True)
             item["work_order"], item["alert"] = wo, _alert_info(alert)
         out.append(item)
     return _ok({"results": out})
