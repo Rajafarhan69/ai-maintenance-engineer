@@ -74,8 +74,82 @@ def _send_twilio(text: str) -> tuple[bool, str]:
         return False, f"WhatsApp unreachable: {str(e)[:120]}"
 
 
+# ------------------------------------------------------------------ WhatsApp group "Ustad Alerts"
+# Green-API's free plan talks to only 3 chats a month, and a group counts as one. So alerts go to ONE
+# group, and people JOIN it themselves through its invite link or QR code (the "Get alerts" page).
+# Nobody is ever added by typing a number, so no stranger can be pulled into the group.
+GROUP_NAME = "Ustad Alerts · AI Maintenance Engineer"
+_group_cache: dict = {"at": 0.0, "data": None}
+GROUP_CACHE_S = 60
+
+
+def _greenapi(method: str, payload: dict) -> dict:
+    """Call a Green-API method. Raises RuntimeError with a short reason on failure."""
+    base = (secret("GREENAPI_URL", "https://api.green-api.com") or "https://api.green-api.com").rstrip("/")
+    r = requests.post(f"{base}/waInstance{secret('GREENAPI_ID_INSTANCE')}/{method}/"
+                      f"{secret('GREENAPI_API_TOKEN')}", json=payload, timeout=20)
+    if not r.ok:
+        raise RuntimeError(re.sub(r"\s+", " ", r.text).strip()[:160] or f"HTTP {r.status_code}")
+    try:
+        return r.json() or {}
+    except ValueError:
+        raise RuntimeError("Green-API gave an answer that is not JSON")
+
+
+def group_id() -> str:
+    """The alert group's id: the GREENAPI_GROUP_ID secret, else the one saved when the group was made."""
+    return secret("GREENAPI_GROUP_ID") or store.read("wa_group", {}).get("id", "")
+
+
+def create_group() -> tuple[str, str]:
+    """Make the alert group once (with the supervisor in it). Returns (group id, message)."""
+    if group_id():
+        return group_id(), "The alert group already exists"
+    if not (_greenapi_ready() and secret("WHATSAPP_PHONE")):
+        raise RuntimeError("Add WHATSAPP_PHONE and the Green-API keys to the app secrets first")
+    digits = re.sub(r"\D", "", secret("WHATSAPP_PHONE"))
+    data = _greenapi("CreateGroup", {"groupName": GROUP_NAME, "chatIds": [f"{digits}@c.us"]})
+    gid = data.get("chatId", "")
+    if not data.get("created") or not gid.endswith("@g.us"):
+        raise RuntimeError("WhatsApp did not create the group")
+    store.write("wa_group", {"id": gid, "created": datetime.now().strftime("%Y-%m-%d %H:%M")})
+    _group_cache.update(at=0.0, data=None)
+    return gid, "Group created"
+
+
+def group_info() -> dict:
+    """What the "Get alerts" page shows: is it set up, the invite link, how many people joined.
+
+    Phone numbers never leave this function. GetGroupData is cached for a minute to stay well inside
+    Green-API's limits when many people open the page."""
+    import time
+
+    base = {"ready": False, "whatsapp_ready": _greenapi_ready() and bool(secret("WHATSAPP_PHONE")),
+            "group_saved_in_secrets": bool(secret("GREENAPI_GROUP_ID")), "invite_link": "", "members": 0}
+    gid = group_id()
+    if not gid or not _greenapi_ready():
+        return base
+    if _group_cache["data"] is None or time.time() - _group_cache["at"] > GROUP_CACHE_S:
+        try:
+            d = _greenapi("GetGroupData", {"groupId": gid})
+            link = d.get("groupInviteLink", "") or ""
+            _group_cache.update(at=time.time(), data={
+                "invite_link": link if link.startswith("https://chat.whatsapp.com/") else "",
+                "members": len(d.get("participants") or [])})
+        except Exception as e:
+            return {**base, "error": str(e)[:160]}
+    return {**base, **_group_cache["data"], "ready": True}
+
+
 def send_whatsapp(text: str) -> tuple[bool, str]:
-    """WhatsApp to the supervisor: Green-API, else Twilio, else free CallMeBot (whichever keys are set)."""
+    """WhatsApp: to the "Ustad Alerts" group if there is one (Green-API), else to the supervisor:
+    Green-API, else Twilio, else free CallMeBot (whichever keys are set)."""
+    if _greenapi_ready() and group_id():
+        try:
+            data = _greenapi("sendMessage", {"chatId": group_id(), "message": text})
+            return ("idMessage" in data), "sent to the alert group" if "idMessage" in data else str(data)[:160]
+        except Exception as e:
+            return False, f"WhatsApp group: {str(e)[:140]}"
     if not whatsapp_ready():
         return False, "WHATSAPP_PHONE and a WhatsApp key (Green-API, Twilio or CallMeBot) not set"
     if _greenapi_ready():

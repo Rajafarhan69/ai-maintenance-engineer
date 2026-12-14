@@ -88,6 +88,9 @@ ease of use (15), impact (10).
 - **WhatsApp alert:** check the spare phone linked to Green-API is on and online (in
   console.green-api.com the instance says "authorized"). Then press "Send a test alert" on the Alerts
   page and check it arrives on your phone. Turn the phone's sound on.
+- **Get alerts page:** open it on the laptop, scan the QR with your phone, tap "Join group", then press
+  "Send a test alert": the message arrives in the Ustad Alerts group. In the video: scan → join → test
+  alert arrives → Test new readings → "Vibration rising · machine 24" → the red alert arrives in the group.
 - Each machine alerts at most once every 6 hours. If machine 24 already alerted today, the phone stays
   quiet: show the earlier message in WhatsApp and the "Delivered" row on the Alerts page instead.
 - Open the live link 2 minutes early and click through every page once, so everything is warm.

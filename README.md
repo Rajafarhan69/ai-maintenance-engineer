@@ -145,7 +145,7 @@ Web app (web/, plain HTML + JS, no build step) ──► JSON API (server/api.py
 | `src/llm.py` | Gemini then Groq fallback, spend tracking with a hard budget cap, Whisper |
 | `scripts/calibrate_eta.py` | Measures "how soon, how sure" for red machines on the test months |
 | `scripts/train.py` | Downloads the data, trains the model, writes metrics and runtime files |
-| `tests/` | 46 tests (run on every push by GitHub Actions): model, explanations, manual search, history, work orders, languages, and the web API |
+| `tests/` | 55 tests (run on every push by GitHub Actions): model, explanations, manual search, history, work orders, languages, and the web API |
 
 ### Machine parts in this dataset
 In the dataset the parts are named comp1–comp4, and each part's failures follow one sensor and one error
@@ -182,6 +182,8 @@ Keys (all free or very cheap):
 | `GROQ_API_KEY` | https://console.groq.com/keys (also used for Whisper voice input) |
 | `WHATSAPP_PHONE` | The supervisor's WhatsApp number with country code, e.g. `+923001234567` |
 | `GREENAPI_ID_INSTANCE`, `GREENAPI_API_TOKEN`, `GREENAPI_URL` | WhatsApp (used in the demo, free developer plan): sign up at https://console.green-api.com, create a developer instance, scan its QR code with a spare WhatsApp number, then copy idInstance, apiTokenInstance and apiUrl. |
+| `GREENAPI_GROUP_ID` | The "Ustad Alerts" group (looks like `1203...@g.us`). Press "Make the alert group" on the Get alerts page once, then copy the id it shows here, so the group survives app restarts. |
+| `ALERTS_ADMIN_CODE` | Optional: a code that must be typed to make the alert group. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | WhatsApp alternative: Twilio (paid; Twilio has no free trial in Pakistan). Optional `TWILIO_WHATSAPP_FROM`. |
 | `WHATSAPP_APIKEY` | WhatsApp alternative: CallMeBot, free for personal use (https://www.callmebot.com/blog/free-api-whatsapp-messages/; sign-ups pause when the bot is full) |
 | `TELEGRAM_BOT_TOKEN` | Optional. Telegram → @BotFather → `/newbot`; then press **Start** in your bot. The chat id is detected automatically. |
@@ -195,6 +197,12 @@ alerts go to WhatsApp. Telegram still works for teams that have a VPN.
 For the hackathon we send WhatsApp through **Green-API** (free developer plan, works from Pakistan:
 Twilio offers no free trial here). A real plant would move to Meta's official WhatsApp Business
 Cloud API; only `send_whatsapp` in `src/alerts.py` changes.
+
+**Judges can get the alerts themselves:** the **Get alerts** page shows a QR code and a "Join the group
+on WhatsApp" button for the **Ustad Alerts** group. Scan, tap "Join group", press "Send a test alert",
+and the message arrives within seconds; a red machine's alert follows the same way. People join by
+their own tap, so nobody can be added by someone else typing their number. Green-API's free plan talks
+to only 3 chats a month and a group counts as one, so every alert goes to that one group.
 
 **Coming next:** Slack and email alerts, for bigger plants with a control room or a maintenance
 office that works from a computer.

@@ -36,6 +36,7 @@ const ICON = {
   new: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   wo: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>',
   alerts: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+  get: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M12 7v5M9.5 9.5 12 12l2.5-2.5"/>',
   acc: '<path d="M4 20V10M10 20V4M16 20v-6M22 20H2"/>',
 };
 const svgI = (p, size = 20, stroke = 'currentColor', w = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -80,7 +81,7 @@ async function loadFleet(ts = state.ts) {
 }
 
 // ------------------------------------------------------------------ sidebar
-const NAV = [['floor', 'nav_floor'], ['ask', 'nav_ask'], ['new', 'nav_new'], ['wo', 'nav_wo'], ['alerts', 'nav_alerts'], ['acc', 'nav_acc']];
+const NAV = [['floor', 'nav_floor'], ['ask', 'nav_ask'], ['new', 'nav_new'], ['wo', 'nav_wo'], ['alerts', 'nav_alerts'], ['get', 'nav_get'], ['acc', 'nav_acc']];
 let buddyLine = 0;
 function renderSide(active) {
   const f = state.fleet;
@@ -118,7 +119,7 @@ async function setLang(l) {
 }
 
 // ------------------------------------------------------------------ router
-const PAGES = { floor: pageFloor, machine: pageMachine, ask: pageAsk, new: pageNew, wo: pageOrders, alerts: pageAlerts, acc: pageAccuracy };
+const PAGES = { floor: pageFloor, machine: pageMachine, ask: pageAsk, new: pageNew, wo: pageOrders, alerts: pageAlerts, get: pageGet, acc: pageAccuracy };
 let routeToken = 0;
 async function route() {
   const token = ++routeToken;
@@ -819,6 +820,44 @@ async function pageAlerts(view) {
   </section>`;
   const tg = $('#tg');
   if (tg) tg.onclick = async () => { tg.disabled = true; const r = await api('api/alerts/test', { method: 'POST' }); toast(r.info, !r.delivered); tg.disabled = false; };
+}
+
+// ------------------------------------------------------------------ get alerts (join the WhatsApp group)
+async function pageGet(view) {
+  const g = await api('api/alerts/group');
+  const steps = ['ga_s1', 'ga_s2', 'ga_s3', 'ga_s4'].map((k, i) => `<div class="ga-step" style="animation-delay:${(0.1 + i * 0.06).toFixed(2)}s"><span class="n">${i + 1}</span><span>${T(k)}</span></div>`).join('');
+  let left;
+  if (g.ready && g.invite_link) {
+    left = `<div class="ga-qr">${g.qr_svg || ''}</div>
+      <a class="btn main" href="${esc(g.invite_link)}" target="_blank" rel="noopener">${T('ga_join')}<span class="go">${ARROW}</span></a>
+      <div class="ga-count"><b class="num">${g.members}</b><span>${T('ga_members')}</span></div>`;
+  } else if (g.whatsapp_ready && !g.ready && !g.error) {
+    left = `<span style="width:96px">${mascot('thinking', 96)}</span><b class="ga-big">${T('ga_nogroup')}</b><p class="ga-p">${T('ga_nogroup2')}</p>
+      <input id="gaCode" class="ga-code" type="password" autocomplete="off" placeholder="${T('ga_code')}" aria-label="${T('ga_code')}">
+      <button class="btn aqua" id="gaMake">${T('ga_make')}</button>`;
+  } else {
+    left = `<span style="width:96px">${mascot('sleepy', 96)}</span><b class="ga-big">${T(g.error ? 'ga_err' : 'ga_off')}</b><p class="ga-p">${g.error ? esc(g.error) : T('al_not2')}</p>`;
+  }
+  view.innerHTML = `
+  <header class="head"><div class="grow"><div class="eyebrow">${T('ga_eyebrow')}</div><h1>${T('ga_title')}</h1><div class="muted" style="margin-top:6px;font-size:14px">${T('ga_intro')}</div></div></header>
+  <section class="row wrap-md">
+    <div class="dark ga-left">${left}</div>
+    <div class="card ga-right">
+      <h2>${T('ga_how')}</h2>
+      ${steps}
+      ${g.ready ? `<button class="btn aqua" id="gaTest" style="align-self:flex-start">${T('al_test')}</button>` : ''}
+      ${g.group_id_to_save ? `<div class="note">${INFO}<span>${T('ga_save', { id: esc(g.group_id_to_save) })}</span></div>` : ''}
+      <div class="note">${INFO}<span>${T('ga_note')}</span></div>
+    </div>
+  </section>`;
+  const test = $('#gaTest');
+  if (test) test.onclick = async () => { test.disabled = true; try { const r = await api('api/alerts/test', { method: 'POST' }); toast(r.delivered ? T('ga_sent') : r.info, !r.delivered); } catch (e) { toast(e.message, true); } test.disabled = false; };
+  const make = $('#gaMake');
+  if (make) make.onclick = async () => {
+    make.disabled = true;
+    try { await api('api/alerts/group/create', { method: 'POST', body: { code: $('#gaCode').value } }); pageGet(view); }
+    catch (e) { toast(e.message, true); make.disabled = false; }
+  };
 }
 
 // ------------------------------------------------------------------ accuracy

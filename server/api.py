@@ -19,7 +19,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from src import alerts, llm, workorders
-from src.config import MANUALS_DIR, MODELS_DIR, PROCESSED_DIR, SENSORS
+from src.config import MANUALS_DIR, MODELS_DIR, PROCESSED_DIR, SENSORS, secret
 from src.i18n import EXAMPLES, part, t
 from src.predictor import (
     COMPONENT_INFO, SENSOR_UNITS, get_predictor, live_predict, recent_telemetry, snapshot, test_features,
@@ -345,6 +345,40 @@ async def alerts_test(request: Request):
     return _ok({"delivered": ok, "info": info})
 
 
+def _qr_svg(text: str) -> str:
+    """QR code (SVG) for the group's invite link, so a judge can scan it with their phone camera."""
+    import io
+
+    import segno
+
+    buf = io.BytesIO()
+    segno.make(text, error="m").save(buf, kind="svg", scale=5, border=2, dark="#004D4D", light="#FFFFFF",
+                                      xmldecl=False, svgns=True)
+    return buf.getvalue().decode("utf-8")
+
+
+async def alerts_group(request: Request):
+    """The "Get alerts" page: is the WhatsApp alert group set up, its invite link and QR, member count."""
+    info = await run_in_threadpool(alerts.group_info)
+    if info.get("invite_link"):
+        info["qr_svg"] = _qr_svg(info["invite_link"])
+    info["group_id_to_save"] = "" if info["group_saved_in_secrets"] else alerts.group_id()
+    return _ok(info)
+
+
+async def alerts_group_create(request: Request):
+    """Make the alert group once. If ALERTS_ADMIN_CODE is set, the code is needed."""
+    b = await request.json() if await request.body() else {}
+    code = secret("ALERTS_ADMIN_CODE")
+    if code and str(b.get("code", "")) != code:
+        return _err("Wrong admin code", 403)
+    try:
+        gid, msg = await run_in_threadpool(alerts.create_group)
+    except Exception as e:
+        return _err(str(e)[:160], 502)
+    return _ok({"message": msg})
+
+
 async def accuracy(request: Request):
     lang = _lang(request)
     m = json.loads((PROCESSED_DIR / "metrics.json").read_text())
@@ -435,6 +469,8 @@ site_routes = [
     Route("/api/workorders/{wid}", update_workorder, methods=["PATCH", "POST"]),
     Route("/api/alerts", alerts_info),
     Route("/api/alerts/test", alerts_test, methods=["POST"]),
+    Route("/api/alerts/group", alerts_group),
+    Route("/api/alerts/group/create", alerts_group_create, methods=["POST"]),
     Route("/api/accuracy", accuracy),
     Route("/api/meta", meta),
     Route("/manuals/{name}", manual_pdf),
