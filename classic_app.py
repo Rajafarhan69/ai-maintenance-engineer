@@ -80,7 +80,7 @@ def metrics() -> dict:
 
 # ---------------------------------------------------------------- automation
 def automate(row: pd.Series, reasons: list[str], send_alert: bool = True) -> tuple[dict, dict | None]:
-    """Red machine -> work order (+ Telegram alert to the supervisor)."""
+    """Red machine -> work order (+ WhatsApp alert to the supervisor)."""
     comp = row["likely_component"]
     wo = workorders.create(
         machine_id=int(row["machineID"]),
@@ -396,14 +396,15 @@ def page_workorders():
 
 def page_alerts():
     st.title(T("al_title"))
-    ready = alerts.telegram_ready()
-    st.markdown(T("al_bot_ok") if ready else T("al_bot_no"))
-    if ready:
-        cid = alerts.chat_id()
-        st.markdown(T("al_chat_ok") if cid else T("al_chat_no"))
-        if st.button(T("al_test")):
-            ok, info = alerts.send_telegram("✅ Test from AI Maintenance Engineer: alerts are working.")
-            (st.success if ok else st.error)(info)
+    for c in alerts.channels():
+        st.markdown(f"{c['name']}: " + ("✅" if c["ready"] else "—"))
+    if alerts.telegram_ready():
+        st.markdown(T("al_chat_ok") if alerts.chat_id() else T("al_chat_no"))
+    if not alerts.any_ready():
+        st.markdown(T("al_bot_no"))
+    elif st.button(T("al_test")):
+        ok, info, _ = alerts.send_all("✅ Test from AI Maintenance Engineer: alerts are working.")
+        (st.success if ok else st.error)(info)
     log = alerts.load_log()
     if log:
         df = pd.DataFrame(log)[["time", "machine_id", "risk", "channel", "delivered", "info"]].iloc[::-1]
@@ -450,7 +451,7 @@ def page_about():
     st.title(T("about_title"))
     st.markdown(T("about_body"))
     st.code("""Sensor rows ─► features (24h trends, errors, part age) ─► XGBoost + safety limits ─► 🟢🟡🔴 dashboard
-                                                                       └─► 🔴 ─► work order ─► Telegram alert
+                                                                       └─► 🔴 ─► work order ─► WhatsApp alert
 Technician text / voice ─► Whisper (Groq) ─► language detect ─► LLM: understand + translate
       ├─► manual search  (PDF ─► page chunks + troubleshooting tables ─► FAISS + keyword)
       ├─► repair history (maintenance + error + failure logs)

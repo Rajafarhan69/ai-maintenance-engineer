@@ -60,8 +60,13 @@ ease of use (15), impact (10).
 **[Click the green "Work order ... made for ..." bar.]**
 
 > "Here's the ticket: priority P1, fix within 4 hours, assigned to the right mechanical technician
-> based on trade and workload, with the repair steps from the manual. The supervisor also gets a
-> Telegram alert."
+> based on trade and workload, with the repair steps from the manual."
+
+**[Hold your phone up to the camera (or show it mirrored on screen) as the WhatsApp message arrives.]**
+
+> "And the supervisor gets it on WhatsApp within seconds: machine, risk, likely part, why, and the work
+> order. We chose WhatsApp because Telegram needs a VPN in Pakistan, and every supervisor already has
+> WhatsApp."
 
 **[Tick the first step, then press "Start work".]**
 
@@ -80,6 +85,11 @@ ease of use (15), impact (10).
 ---
 
 ## Before you record
+- **WhatsApp alert:** check the spare phone linked to Green-API is on and online (in
+  console.green-api.com the instance says "authorized"). Then press "Send a test alert" on the Alerts
+  page and check it arrives on your phone. Turn the phone's sound on.
+- Each machine alerts at most once every 6 hours. If machine 24 already alerted today, the phone stays
+  quiet: show the earlier message in WhatsApp and the "Delivered" row on the Alerts page instead.
 - Open the live link 2 minutes early and click through every page once, so everything is warm.
 - Use Chrome, zoom to 110%, and close other tabs. Allow the microphone when the browser asks.
 - If the voice step fails on the day, skip it and say "voice works the same way".

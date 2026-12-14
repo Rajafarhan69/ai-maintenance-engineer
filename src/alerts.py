@@ -22,13 +22,36 @@ COOLDOWN = timedelta(hours=6)  # don't spam the supervisor about the same machin
 _lock = threading.Lock()
 
 
-# ------------------------------------------------------------------ WhatsApp (Twilio or CallMeBot)
+# ------------------------------------------------------------------ WhatsApp (Green-API, Twilio or CallMeBot)
+def _greenapi_ready() -> bool:
+    return bool(secret("GREENAPI_ID_INSTANCE") and secret("GREENAPI_API_TOKEN"))
+
+
 def _twilio_ready() -> bool:
     return bool(secret("TWILIO_ACCOUNT_SID") and secret("TWILIO_AUTH_TOKEN"))
 
 
 def whatsapp_ready() -> bool:
-    return bool(secret("WHATSAPP_PHONE") and (_twilio_ready() or secret("WHATSAPP_APIKEY")))
+    return bool(secret("WHATSAPP_PHONE") and (_greenapi_ready() or _twilio_ready() or secret("WHATSAPP_APIKEY")))
+
+
+def _send_greenapi(text: str) -> tuple[bool, str]:
+    """WhatsApp via Green-API (https://green-api.com): a WhatsApp account linked by QR code sends the alert.
+
+    Free developer plan, works from Pakistan. Use a spare number for the linked account and put the
+    supervisor's own number in WHATSAPP_PHONE, so the alert arrives as a normal message that rings.
+    """
+    base = (secret("GREENAPI_URL", "https://api.green-api.com") or "https://api.green-api.com").rstrip("/")
+    digits = re.sub(r"\D", "", secret("WHATSAPP_PHONE"))
+    try:
+        r = requests.post(f"{base}/waInstance{secret('GREENAPI_ID_INSTANCE')}/sendMessage/"
+                          f"{secret('GREENAPI_API_TOKEN')}", timeout=20,
+                          json={"chatId": f"{digits}@c.us", "message": text})
+        if r.ok and "idMessage" in r.text:
+            return True, "sent"
+        return False, (re.sub(r"\s+", " ", r.text).strip()[:160] or f"HTTP {r.status_code}")
+    except Exception as e:
+        return False, f"WhatsApp unreachable: {str(e)[:120]}"
 
 
 def _send_twilio(text: str) -> tuple[bool, str]:
@@ -52,9 +75,11 @@ def _send_twilio(text: str) -> tuple[bool, str]:
 
 
 def send_whatsapp(text: str) -> tuple[bool, str]:
-    """WhatsApp to the supervisor: Twilio if its keys are set, otherwise free CallMeBot."""
+    """WhatsApp to the supervisor: Green-API, else Twilio, else free CallMeBot (whichever keys are set)."""
     if not whatsapp_ready():
-        return False, "WHATSAPP_PHONE and a WhatsApp key (Twilio or CallMeBot) not set"
+        return False, "WHATSAPP_PHONE and a WhatsApp key (Green-API, Twilio or CallMeBot) not set"
+    if _greenapi_ready():
+        return _send_greenapi(text)
     if _twilio_ready():
         return _send_twilio(text)
     try:
@@ -134,18 +159,22 @@ def any_ready() -> bool:
     return any(ready() for _, ready, _ in CHANNELS)
 
 
-def send_all(text: str) -> tuple[bool, str, list[str]]:
-    """Send to every channel that is set up. Returns (delivered anywhere, summary, channel names)."""
+def send_all(text: str, telegram_extra: str = "") -> tuple[bool, str, list[str]]:
+    """Send to every channel that is set up. Returns (delivered anywhere, summary, channel names).
+
+    telegram_extra is added only on Telegram: it is the one channel the app reads replies from
+    (src/telegram_bot.py), so "reply start 5" would mislead a supervisor on WhatsApp.
+    """
     used, parts, ok_any = [], [], False
     for name, ready, send in CHANNELS:
         if not ready():
             continue
-        ok, info = send(text)
+        ok, info = send(text + telegram_extra if name == "Telegram" else text)
         used.append(name)
         ok_any = ok_any or ok
         parts.append(f"{name}: {info}")
     if not used:
-        return False, "No alert channel set up (add WHATSAPP_PHONE and a Twilio or CallMeBot key)", []
+        return False, "No alert channel set up (add WHATSAPP_PHONE and your Green-API keys)", []
     return ok_any, " · ".join(parts), used
 
 
@@ -180,10 +209,12 @@ def alert_red_machine(machine_id: int, risk: float, component: str, part: str, r
             lines += ["", f"Work order {work_order['id']} created ({work_order['priority']}), "
                           f"assigned to {work_order['assigned_to']}."]
             lines += [f"{i}. {s}" for i, s in enumerate(work_order["steps"][:4], 1)]
+        reply = ""
+        if work_order:
             n = int(work_order["id"][-3:])
-            lines += ["", f"Reply 'start {n}' when work begins and 'done {n}' when it is fixed."]
+            reply = f"\n\nReply 'start {n}' when work begins and 'done {n}' when it is fixed."
         text = "\n".join(lines)
-        ok, info, used = send_all(text)
+        ok, info, used = send_all(text, telegram_extra=reply)
         entry = {"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "machine_id": int(machine_id),
                  "risk": round(float(risk), 3), "channel": ", ".join(used) or "app only",
                  "delivered": ok, "info": info, "text": text}
