@@ -71,6 +71,54 @@ class Answer:
     cost_usd: float = 0.0
     offline: bool = False
     proofs: list = field(default_factory=list)   # per step: {"quote", "manual", "page"} or None
+    small_talk: bool = False                     # a greeting, thanks or goodbye: no repair steps
+
+
+# Greetings, thanks and goodbyes get a short friendly reply (no AI call, no manual search).
+_GREET = {"hi", "hii", "hello", "hey", "salam", "salaam", "assalam", "assalamualaikum", "aoa", "asalam",
+          "o", "alaikum", "walaikum", "wa", "good", "morning", "evening", "afternoon",
+          "سلام", "السلام", "علیکم", "اسلام", "وعلیکم"}
+_THANKS = {"thanks", "thank", "thx", "shukriya", "shukria", "jazakallah", "شکریہ", "مہربانی"}
+_BYE = {"bye", "goodbye", "allah", "hafiz", "khuda", "khudahafiz", "allahhafiz", "اللہ", "حافظ", "خدا"}
+_FILLER = {"buddy", "bro", "ustad", "sir", "ji", "jee", "you", "u", "so", "much", "very", "ok", "okay",
+           "there", "dear", "yaar", "bhai", "the", "ai", "engineer", "استاد", "جی", "بھائی", "آپ", "کا", "بہت"}
+_CHAT_REPLY = {
+    "greet": {
+        "english": "Hello! I'm Ustad, your maintenance helper. Tell me what the machine is doing, for example \"motor is overheating\" or \"pump is making noise\", and add the machine number if you know it.",
+        "roman_urdu": "Assalam-o-alaikum! Main Ustad hoon, aap ka maintenance helper. Batayein machine kya kar rahi hai, jaise \"motor garam ho rahi hai\" ya \"pump se awaaz aa rahi hai\", aur machine number bhi likh dein.",
+        "urdu": "السلام علیکم! میں استاد ہوں، آپ کا مینٹیننس مددگار۔ بتائیں مشین کیا کر رہی ہے، جیسے \"موٹر گرم ہو رہی ہے\" یا \"پمپ سے آواز آ رہی ہے\"، اور مشین نمبر بھی لکھ دیں۔",
+    },
+    "thanks": {
+        "english": "You're welcome! Ask me any time a machine starts acting up.",
+        "roman_urdu": "Koi baat nahi! Jab bhi machine tang kare, pooch lein.",
+        "urdu": "کوئی بات نہیں! جب بھی مشین تنگ کرے، پوچھ لیں۔",
+    },
+    "bye": {
+        "english": "Allah Hafiz! Stay safe on the floor. I'll keep watching the machines.",
+        "roman_urdu": "Allah Hafiz! Floor par mehfooz rahein. Main machines par nazar rakhunga.",
+        "urdu": "اللہ حافظ! فلور پر محفوظ رہیں۔ میں مشینوں پر نظر رکھوں گا۔",
+    },
+}
+
+
+def small_talk_reply(question: str, language: str) -> str | None:
+    """A friendly reply when the whole message is only a greeting, thanks or goodbye; otherwise None."""
+    words = re.findall(r"\w+", question.lower())
+    if not words or len(words) > 6:
+        return None
+    kind = None
+    for w in words:
+        if w in _BYE:
+            kind = "bye"
+        elif w in _THANKS:
+            kind = kind or "thanks"
+        elif w in _GREET:
+            kind = kind or "greet"
+        elif w not in _FILLER:
+            return None          # any other word means it may be a real question
+    if kind is None:
+        return None
+    return _CHAT_REPLY[kind].get(language, _CHAT_REPLY[kind]["english"])
 
 
 MANUAL_OF = {"motor": "ABB Low Voltage Motors Manual", "pump": "Grundfos CR/CRI/CRN Pump Manual"}
@@ -150,6 +198,11 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
     """reply_language: None = answer in the question's own language (default),
     or force "english" / "urdu" / "roman_urdu"."""
     asked_in = detect_language(question)
+    chat_lang = reply_language if reply_language in LANG_RULES else asked_in
+    chat = small_talk_reply(question, chat_lang)
+    if chat:
+        return Answer(question=question, language=chat_lang, english=question, answer=chat, steps=[],
+                      citations=[], machine_id=machine_id, provider="small talk", small_talk=True)
     info, cost1, prov1 = understand(question, asked_in)
     language = reply_language if reply_language in LANG_RULES else asked_in
     mid = machine_id if machine_id is not None else info.get("machine_id")

@@ -245,6 +245,7 @@ def _answer_json(a) -> dict:
         "steps": a.steps, "citations": a.citations, "safety": a.safety, "history_note": a.history_note,
         "history_lines": a.history_lines, "likely_component": a.likely_component, "priority": a.priority,
         "machine_id": a.machine_id, "provider": a.provider, "offline": a.offline, "proofs": a.proofs,
+        "small_talk": getattr(a, "small_talk", False),
         "sources": [{"manual": h.manual, "page": h.page, "text": h.text[:600], "score": _num(h.score)} for h in a.sources],
     }
 

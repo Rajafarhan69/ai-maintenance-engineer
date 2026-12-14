@@ -466,6 +466,12 @@ function answerHTML(turn, idx) {
   if (turn.err) return `<div class="safety">${WARN}${esc(T('error', { e: turn.err }))}</div>`;
   const a = turn.a, rtl = a.language === 'urdu' ? ' rtl' : '';
   const cites = a.citations || [];
+  if (a.small_talk) return `
+  <div style="display:flex;align-items:flex-end;gap:12px;animation:rise .3s both">
+    <span style="width:54px;flex-shrink:0">${mascot('hello', 54)}</span>
+    <div class="glass-d ans" style="max-width:560px;gap:10px"><div class="lead${rtl}" style="font-size:17px">${esc(a.answer)}</div>
+      <div><button class="btn ghost-d" data-say="${idx}">🔊 ${T('listen')}</button></div></div>
+  </div>`;
   return `
   <div class="trace"><span>${CHECK}${T('searched')}</span><span>${CHECK}${T('matched', { n: cites.length || a.sources.length })}</span><span>${CHECK}${T('answered_in', { l: T(LANG_KEY[a.language] || 'lang_en') })}</span></div>
   <div class="glass-d ans">
