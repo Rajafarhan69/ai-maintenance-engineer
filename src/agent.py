@@ -79,10 +79,17 @@ _GREET = {"hi", "hii", "hello", "hey", "salam", "salaam", "assalam", "assalamual
           "o", "alaikum", "walaikum", "wa", "good", "morning", "evening", "afternoon",
           "سلام", "السلام", "علیکم", "اسلام", "وعلیکم"}
 _THANKS = {"thanks", "thank", "thx", "shukriya", "shukria", "jazakallah", "شکریہ", "مہربانی"}
+_HOW = {"haal", "hal", "kaise", "kese", "kaisay", "kesy", "kaisi", "kaisa", "how", "حال", "کیسے", "کیسی", "کیسا"}
 _BYE = {"bye", "goodbye", "allah", "hafiz", "khuda", "khudahafiz", "allahhafiz", "اللہ", "حافظ", "خدا"}
 _FILLER = {"buddy", "bro", "ustad", "sir", "ji", "jee", "you", "u", "so", "much", "very", "ok", "okay",
-           "there", "dear", "yaar", "bhai", "the", "ai", "engineer", "استاد", "جی", "بھائی", "آپ", "کا", "بہت"}
+           "there", "dear", "yaar", "bhai", "the", "ai", "engineer", "استاد", "جی", "بھائی", "آپ", "کا", "بہت",
+           "kya", "kia", "hai", "hain", "ho", "are", "aap", "ap", "chal", "raha", "rahe", "doing", "کیا", "ہے", "ہیں", "ہو"}
 _CHAT_REPLY = {
+    "how": {
+        "english": "I'm doing well, thanks for asking! I check all the machines every hour. Tell me what a machine is doing, and add its number if you know it.",
+        "roman_urdu": "Main theek hoon, shukriya! Main har ghante saari machines check karta hoon. Batayein machine kya kar rahi hai, aur machine number bhi likh dein.",
+        "urdu": "میں ٹھیک ہوں، شکریہ! میں ہر گھنٹے ساری مشینیں چیک کرتا ہوں۔ بتائیں مشین کیا کر رہی ہے، اور مشین نمبر بھی لکھ دیں۔",
+    },
     "greet": {
         "english": "Hello! I'm Ustad, your maintenance helper. Tell me what the machine is doing, for example \"motor is overheating\" or \"pump is making noise\", and add the machine number if you know it.",
         "roman_urdu": "Assalam-o-alaikum! Main Ustad hoon, aap ka maintenance helper. Batayein machine kya kar rahi hai, jaise \"motor garam ho rahi hai\" ya \"pump se awaaz aa rahi hai\", aur machine number bhi likh dein.",
@@ -111,7 +118,9 @@ def small_talk_reply(question: str, language: str) -> str | None:
         if w in _BYE:
             kind = "bye"
         elif w in _THANKS:
-            kind = kind or "thanks"
+            kind = "thanks" if kind in (None, "greet", "how") else kind
+        elif w in _HOW:
+            kind = "how" if kind in (None, "greet") else kind
         elif w in _GREET:
             kind = kind or "greet"
         elif w not in _FILLER:

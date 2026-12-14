@@ -1,10 +1,13 @@
 """Read an answer aloud: Urdu in an Urdu voice, Roman Urdu and English in a Pakistani/Indian-accent voice.
 
-Uses Google Translate's free text-to-speech (no key). It takes about 200 characters per request, so long
-answers are split at sentence or word boundaries and the MP3 pieces are joined (MP3 frames join cleanly).
+Urdu is read by Microsoft's free neural Pakistani voice (ur-PK-UzmaNeural, through edge-tts, no key), which
+pronounces Urdu naturally. If that service cannot be reached, and for Roman Urdu and English, Google
+Translate's free text-to-speech is used. It takes about 200 characters per request, so long answers are
+split at sentence or word boundaries and the MP3 pieces are joined (MP3 frames join cleanly).
 """
 from __future__ import annotations
 
+import asyncio
 import re
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
@@ -17,6 +20,24 @@ VOICE = {"urdu": ("translate.google.com", "ur"),
          "roman_urdu": ("translate.google.co.in", "en"),
          "english": ("translate.google.co.in", "en")}
 MAX_CHARS = 1500
+URDU_NEURAL_VOICE = "ur-PK-UzmaNeural"
+
+
+def _neural(text: str, voice: str = URDU_NEURAL_VOICE, timeout: float = 9) -> bytes:
+    """MP3 from Microsoft's neural voice. Raises if the service or the edge-tts package is unavailable."""
+    import edge_tts
+
+    async def run() -> bytes:
+        out = b""
+        async for chunk in edge_tts.Communicate(text, voice).stream():
+            if chunk.get("type") == "audio":
+                out += chunk["data"]
+        return out
+
+    audio = asyncio.run(asyncio.wait_for(run(), timeout))   # called from a worker thread: its own loop
+    if not audio:
+        raise RuntimeError("no audio from the neural voice")
+    return audio
 
 
 def _pieces(text: str, size: int = 190) -> list[str]:
@@ -38,6 +59,11 @@ def _pieces(text: str, size: int = 190) -> list[str]:
 @lru_cache(maxsize=64)
 def speak(text: str, language: str = "english") -> bytes:
     """MP3 audio of text. Raises RuntimeError if the speech service cannot be reached."""
+    if language == "urdu":
+        try:
+            return _neural(text[:MAX_CHARS])
+        except Exception:
+            pass                                          # fall back to Google's Urdu voice
     host, tl = VOICE.get(language, VOICE["english"])
 
     def one(p: str) -> bytes:

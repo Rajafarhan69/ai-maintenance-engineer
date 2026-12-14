@@ -21,11 +21,35 @@ def test_speak_joins_audio(monkeypatch):
         calls.append((url, kw["params"]["tl"]))
         return R()
 
+    def neural_down(*a, **k):
+        raise RuntimeError("offline")
+
     monkeypatch.setattr(speech.requests, "get", fake_get)
+    monkeypatch.setattr(speech, "_neural", neural_down)      # the neural voice is down: Google takes over
     speech.speak.cache_clear()
     audio = speech.speak("پہلا جملہ۔ " * 40, "urdu")
     assert audio == b"ID3" * len(calls) and len(calls) > 1
     assert all(tl == "ur" for _, tl in calls)
+
+
+def test_urdu_uses_the_neural_voice_first(monkeypatch):
+    used = []
+    monkeypatch.setattr(speech, "_neural", lambda text, *a, **k: used.append(text) or b"NEURAL")
+    monkeypatch.setattr(speech.requests, "get", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no Google")))
+    speech.speak.cache_clear()
+    assert speech.speak("موٹر بند کریں۔", "urdu") == b"NEURAL" and used == ["موٹر بند کریں۔"]
+
+
+def test_roman_urdu_keeps_the_google_voice(monkeypatch):
+    monkeypatch.setattr(speech, "_neural", lambda *a, **k: (_ for _ in ()).throw(AssertionError("not for Roman")))
+
+    class R:
+        status_code = 200
+        headers = {"content-type": "audio/mpeg"}
+        content = b"G"
+    monkeypatch.setattr(speech.requests, "get", lambda url, **kw: R())
+    speech.speak.cache_clear()
+    assert speech.speak("Motor band karein.", "roman_urdu") == b"G"
 
 
 def test_hindi_letters_become_roman_urdu():
