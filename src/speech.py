@@ -21,6 +21,21 @@ VOICE = {"urdu": ("translate.google.com", "ur"),
          "english": ("translate.google.co.in", "en")}
 MAX_CHARS = 1500
 URDU_NEURAL_VOICE = "ur-PK-UzmaNeural"
+ROMAN_BACKUP_VOICE = "en-IN-NeerjaNeural"
+_SCRIPT_SYSTEM = ("Rewrite this Roman Urdu text (Urdu written in English letters) in Urdu script, word for word, "
+                  "so an Urdu voice can read it aloud. Do not translate, add or drop anything. Write English "
+                  "technical words (motor, bearing, pressure) in Urdu letters as Pakistanis say them, keep numbers "
+                  "as digits, and drop page references like \"(ABB manual p.20)\". Return only the Urdu text.")
+
+
+@lru_cache(maxsize=64)
+def to_urdu_script(text: str) -> str:
+    """Roman Urdu written in Urdu script by the AI (about $0.0005), for natural pronunciation."""
+    from . import llm
+    out = llm.generate(_SCRIPT_SYSTEM, text, max_tokens=900).text.strip()
+    if not re.search(r"[؀-ۿ]", out):
+        raise RuntimeError("no Urdu script came back")
+    return out
 
 
 def _neural(text: str, voice: str = URDU_NEURAL_VOICE, timeout: float = 9) -> bytes:
@@ -64,6 +79,16 @@ def speak(text: str, language: str = "english") -> bytes:
             return _neural(text[:MAX_CHARS])
         except Exception:
             pass                                          # fall back to Google's Urdu voice
+    if language == "roman_urdu":
+        # Roman Urdu read by an English voice sounds wrong, so write it in Urdu script and use the Urdu voice.
+        try:
+            return _neural(to_urdu_script(text[:MAX_CHARS]))
+        except Exception:
+            pass
+        try:
+            return _neural(text[:MAX_CHARS], ROMAN_BACKUP_VOICE)   # a South-Asian neural voice
+        except Exception:
+            pass                                          # last resort: Google
     host, tl = VOICE.get(language, VOICE["english"])
 
     def one(p: str) -> bytes:

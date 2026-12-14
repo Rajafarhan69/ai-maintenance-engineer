@@ -40,8 +40,26 @@ def test_urdu_uses_the_neural_voice_first(monkeypatch):
     assert speech.speak("موٹر بند کریں۔", "urdu") == b"NEURAL" and used == ["موٹر بند کریں۔"]
 
 
-def test_roman_urdu_keeps_the_google_voice(monkeypatch):
-    monkeypatch.setattr(speech, "_neural", lambda *a, **k: (_ for _ in ()).throw(AssertionError("not for Roman")))
+def test_roman_urdu_is_written_in_urdu_script_then_read_by_the_urdu_voice(monkeypatch):
+    voices = []
+    monkeypatch.setattr(speech, "to_urdu_script", lambda t: "موٹر بند کریں۔")
+    monkeypatch.setattr(speech, "_neural", lambda text, voice=speech.URDU_NEURAL_VOICE, **k: voices.append((text, voice)) or b"UR")
+    speech.speak.cache_clear()
+    assert speech.speak("Motor band karein.", "roman_urdu") == b"UR"
+    assert voices == [("موٹر بند کریں۔", speech.URDU_NEURAL_VOICE)]
+
+
+def test_roman_urdu_falls_back_to_a_neural_then_google_voice(monkeypatch):
+    def no_script(t):
+        raise RuntimeError("AI down")
+    monkeypatch.setattr(speech, "to_urdu_script", no_script)
+    monkeypatch.setattr(speech, "_neural", lambda text, voice=speech.URDU_NEURAL_VOICE, **k: b"IN" if voice == speech.ROMAN_BACKUP_VOICE else b"")
+    speech.speak.cache_clear()
+    assert speech.speak("Motor band karein.", "roman_urdu") == b"IN"
+
+    def all_down(*a, **k):
+        raise RuntimeError("down")
+    monkeypatch.setattr(speech, "_neural", all_down)
 
     class R:
         status_code = 200
@@ -50,6 +68,18 @@ def test_roman_urdu_keeps_the_google_voice(monkeypatch):
     monkeypatch.setattr(speech.requests, "get", lambda url, **kw: R())
     speech.speak.cache_clear()
     assert speech.speak("Motor band karein.", "roman_urdu") == b"G"
+
+
+def test_english_keeps_the_google_voice(monkeypatch):
+    monkeypatch.setattr(speech, "_neural", lambda *a, **k: (_ for _ in ()).throw(AssertionError("not for English")))
+
+    class R:
+        status_code = 200
+        headers = {"content-type": "audio/mpeg"}
+        content = b"G"
+    monkeypatch.setattr(speech.requests, "get", lambda url, **kw: R())
+    speech.speak.cache_clear()
+    assert speech.speak("Switch off the motor.", "english") == b"G"
 
 
 def test_hindi_letters_become_roman_urdu():
