@@ -427,7 +427,8 @@ function answerHTML(turn, idx) {
     ${a.offline ? `<div class="note" style="background:rgba(166,244,234,.12);color:var(--mist)">${T('offline')}</div>` : ''}
     <div class="lead${rtl}">${esc(a.answer)}</div>
     ${a.safety ? `<div class="safety${rtl}">${WARN}<span>${esc(a.safety)}</span></div>` : ''}
-    <div class="${rtl}" style="display:flex;flex-direction:column;gap:2px">${a.steps.map((s, i) => `<div class="step" style="animation-delay:${(0.1 + i * 0.06).toFixed(2)}s"><b>${i + 1}</b><span>${esc(s)}</span></div>`).join('')}</div>
+    <div class="${rtl}" style="display:flex;flex-direction:column;gap:2px">${a.steps.map((s, i) => { const pf = (a.proofs || [])[i]; const f = pf && manualFile(pf.manual);
+      return `<div class="step" style="animation-delay:${(0.1 + i * 0.06).toFixed(2)}s"><b>${i + 1}</b><span>${esc(s)}${pf ? `<a class="proof" dir="ltr" ${f ? `href="manuals/${f}#page=${pf.page}" target="_blank" rel="noopener"` : ''} title="${esc(T('proof_tip'))}">“${esc(pf.quote)}” <em>${esc(String(pf.manual).split(' ')[0])} p.${esc(pf.page)}</em></a>` : ''}</span></div>`; }).join('')}</div>
     ${cites.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${cites.map((c) => `<span class="chip" style="background:var(--light);color:var(--ink)">${esc(String(c.manual).split(' ')[0])} p.${esc(c.page)}</span>`).join('')}</div>` : ''}
     ${a.history_note || (a.history_lines || []).length ? `<details><summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--light)">${T('history_used')}</summary><div class="${rtl}" style="font-size:14px;line-height:1.6;margin-top:6px">${a.history_note ? esc(a.history_note) + '<br>' : ''}${(a.history_lines || []).map((l) => '• ' + esc(l)).join('<br>')}</div></details>` : ''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:4px">
@@ -728,10 +729,10 @@ async function pageAlerts(view) {
   <header class="head"><div class="grow"><div class="eyebrow">${T('al_eyebrow')}</div><h1>${T('al_title')}</h1></div></header>
   <section class="row wrap-md">
     <div class="dark" style="width:420px;flex-shrink:0;align-self:flex-start;padding:26px;display:flex;flex-direction:column;gap:14px;align-items:flex-start">
-      <div style="display:flex;align-items:center;gap:14px"><span style="width:84px">${mascot(d.telegram_ready ? 'happy' : 'thinking', 84)}</span>
-        <div><span class="chip ${d.telegram_ready ? 'ok' : 'watch'}">${d.telegram_ready ? '●' : '○'} Telegram</span><div class="num" style="font-size:22px;margin-top:6px">${T(d.telegram_ready ? 'al_ready' : 'al_not')}</div></div></div>
-      <p style="margin:0;font-size:14px;line-height:1.6;color:var(--light)">${d.telegram_ready ? (d.chat_ready ? '' : T('al_chat_no')) : T('al_not2')}</p>
-      ${d.telegram_ready ? `<button class="btn aqua" id="tg">${T('al_test')}</button>` : ''}
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:84px">${mascot(d.ready ? 'happy' : 'thinking', 84)}</span>
+        <div><div style="display:flex;flex-wrap:wrap;gap:6px">${d.channels.map((c) => `<span class="chip ${c.ready ? 'ok' : 'watch'}">${c.ready ? '●' : '○'} ${esc(c.name)}</span>`).join('')}</div><div class="num" style="font-size:22px;margin-top:6px">${T(d.ready ? 'al_ready' : 'al_not')}</div></div></div>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:var(--light)">${d.ready ? (d.telegram_ready && !d.chat_ready ? T('al_chat_no') : '') : T('al_not2')}</p>
+      ${d.ready ? `<button class="btn aqua" id="tg">${T('al_test')}</button>` : ''}
     </div>
     <div class="card" style="flex:1;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
       <h2>${T('al_log')}</h2>

@@ -36,6 +36,7 @@ Reply language: {lang_rule}
 Return ONLY JSON with keys:
   "answer": 1-2 sentence diagnosis in the reply language,
   "steps": list of 3-7 repair steps in the reply language (each step one short sentence; put the page reference at the end like "(ABB manual p.20)"),
+  "quotes": list with one entry per step: the exact English sentence (at most 30 words) copied word for word from the manual excerpt that step is based on, or "" if the step does not come from a manual excerpt,
   "answer_found": true if the excerpts or records really answer the question, false if they do not (then say so briefly in "answer" and give no page references),
   "citations": list of {{"manual": "<manual title exactly as given>", "page": <int>}} for the excerpts you actually used ([] if answer_found is false),
   "history_note": one sentence in the reply language about this machine's past repairs if records are given, else "",
@@ -69,6 +70,7 @@ class Answer:
     provider: str = ""
     cost_usd: float = 0.0
     offline: bool = False
+    proofs: list = field(default_factory=list)   # per step: {"quote", "manual", "page"} or None
 
 
 MANUAL_OF = {"motor": "ABB Low Voltage Motors Manual", "pump": "Grundfos CR/CRI/CRN Pump Manual"}
@@ -86,6 +88,7 @@ def understand(question: str, language: str) -> tuple[dict, float, str]:
         base = {"english": question, "search_query": question,
                 "machine_id": extract_machine_id(question), "component": None,
                 "is_maintenance_question": True, "equipment": _equipment_guess(question)}
+        return base, 0.0, ""   # English: no translation needed, so one AI call per question instead of two
     else:
         base = {"english": glossary_translate(question), "search_query": glossary_translate(question),
                 "machine_id": extract_machine_id(question), "component": None,
@@ -101,6 +104,21 @@ def understand(question: str, language: str) -> tuple[dict, float, str]:
         return base, r.cost_usd, r.provider
     except Exception:
         return base, 0.0, ""
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(t).lower()).strip()
+
+
+def _proofs(quotes: list, steps: list[str], hits: list[Hit]) -> list:
+    """Keep a quote only if it really appears in one of the manual pages shown to the AI."""
+    out = []
+    for i in range(len(steps)):
+        q = str(quotes[i]).strip() if i < len(quotes) else ""
+        nq = _norm(q)
+        hit = next((h for h in hits if len(nq) >= 15 and nq in _norm(h.text)), None) if nq else None
+        out.append({"quote": q.strip('"“” '), "manual": hit.manual, "page": hit.page} if hit else None)
+    return out
 
 
 def _format_sources(hits: list[Hit]) -> str:
@@ -179,6 +197,7 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
         if not found:
             hits = []   # nothing in the manuals answers this, so show no pages
         steps = [str(s) for s in data.get("steps", []) if str(s).strip()]
+        proofs = _proofs(data.get("quotes") or [], steps, hits)
         return Answer(
             question=question, language=language, english=info["english"],
             answer=str(data.get("answer", "")), steps=steps, citations=cites,
@@ -186,7 +205,7 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
             likely_component=data.get("likely_component") or comp,
             priority=data.get("priority") or "P3 - Normal", safety=str(data.get("safety", "") or ""),
             machine_id=mid, machine_status=machine_status, sources=hits,
-            provider=r.provider or prov1, cost_usd=cost1 + r.cost_usd,
+            provider=r.provider or prov1, cost_usd=cost1 + r.cost_usd, proofs=proofs,
         )
     except Exception:
         head, steps, cites = offline_answer(language, hits)

@@ -35,9 +35,9 @@ S: dict[str, dict[str, str]] = {
         "ur": "ہر مشین کو ماڈل جانچتا ہے: کیا یہ اگلے 24 گھنٹوں میں خراب ہو گی؟ ڈیٹا 2015 کا ہے، اس لیے نیچے پلانٹ کلاک اکتوبر–دسمبر 2015 کا ٹیسٹ پیریڈ گھنٹہ بہ گھنٹہ دکھاتی ہے۔"},
     "plant_clock": {"en": "🕒 Plant clock", "ru": "🕒 Plant clock (waqt)", "ur": "🕒 پلانٹ کلاک"},
     "auto_toggle": {"en": "⚡ Auto work orders + alerts", "ru": "⚡ Auto work order + alert", "ur": "⚡ خودکار ورک آرڈر + الرٹ"},
-    "auto_help": {"en": "When on, every 🔴 machine at this time gets a work order and a Telegram alert automatically (max one alert per machine every 6 hours).",
-                  "ru": "On karne par har 🔴 machine ka work order aur Telegram alert khud ban jata hai (har machine ka 6 ghante mein ek alert).",
-                  "ur": "آن کرنے پر ہر 🔴 مشین کا ورک آرڈر اور ٹیلیگرام الرٹ خود بن جاتا ہے (ہر مشین کا 6 گھنٹے میں ایک الرٹ)۔"},
+    "auto_help": {"en": "When on, every 🔴 machine at this time gets a work order and a WhatsApp alert automatically (max one alert per machine every 6 hours).",
+                  "ru": "On karne par har 🔴 machine ka work order aur WhatsApp alert khud ban jata hai (har machine ka 6 ghante mein ek alert).",
+                  "ur": "آن کرنے پر ہر 🔴 مشین کا ورک آرڈر اور واٹس ایپ الرٹ خود بن جاتا ہے (ہر مشین کا 6 گھنٹے میں ایک الرٹ)۔"},
     "run_auto_btn": {"en": "⚡ Create work orders + alert supervisor for {n} 🔴 machine(s)",
                      "ru": "⚡ {n} 🔴 machine(s) ke work order banayein + supervisor ko alert",
                      "ur": "⚡ {n} 🔴 مشینوں کے ورک آرڈر بنائیں + سپروائزر کو الرٹ"},
@@ -51,8 +51,8 @@ S: dict[str, dict[str, str]] = {
     "btn_alert": {"en": "🔔 Alert supervisor", "ru": "🔔 Supervisor ko alert", "ur": "🔔 سپروائزر کو الرٹ"},
     "wo_assigned": {"en": "Work order {id} assigned to {who} ({trade})", "ru": "Work order {id} {who} ({trade}) ko de diya gaya",
                     "ur": "ورک آرڈر {id} {who} ({trade}) کو دے دیا گیا"},
-    "alert_sent": {"en": "Telegram alert sent to supervisor ✅", "ru": "Supervisor ko Telegram alert chala gaya ✅", "ur": "سپروائزر کو ٹیلیگرام الرٹ بھیج دیا گیا ✅"},
-    "alert_logged": {"en": "Alert saved in the app. Telegram: {info}", "ru": "Alert app mein save ho gaya. Telegram: {info}", "ur": "الرٹ ایپ میں محفوظ ہو گیا۔ ٹیلیگرام: {info}"},
+    "alert_sent": {"en": "Alert sent to the supervisor ✅", "ru": "Supervisor ko alert chala gaya ✅", "ur": "سپروائزر کو الرٹ بھیج دیا گیا ✅"},
+    "alert_logged": {"en": "Alert saved in the app. {info}", "ru": "Alert app mein save ho gaya. {info}", "ur": "الرٹ ایپ میں محفوظ ہو گیا۔ {info}"},
     "chart_title": {"en": "Sensor readings (last 7 days)", "ru": "Sensor readings (pichle 7 din)", "ur": "سینسر ریڈنگز (پچھلے 7 دن)"},
     "truth_exp": {"en": "🔎 Did the prediction come true? (ground truth from the failure log)", "ru": "🔎 Kya prediction sach hui? (failure log se)", "ur": "🔎 کیا پیش گوئی سچ ثابت ہوئی؟ (فیلیئر لاگ سے)"},
     "truth_yes": {"en": "Yes — machine {m} really had a **{c}** failure within 24 hours of this moment.",
@@ -70,8 +70,8 @@ S: dict[str, dict[str, str]] = {
                   "ur": "**نئی گھنٹہ وار سینسر ریڈنگز** لکھیں یا CSV اپ لوڈ کریں (`machineID, volt, rotate, pressure, vibration`)۔ یہ مشین کی تاریخ کے آخر میں جڑتی ہیں اور ماڈل فوراً دوبارہ جانچتا ہے۔ 🔴 آنے پر ورک آرڈر بنتا ہے اور سپروائزر کو الرٹ جاتا ہے۔"},
     "preset_label": {"en": "Start from an example (then edit any cell)", "ru": "Example se shuru karein (phir koi bhi cell badlein)", "ur": "مثال سے شروع کریں (پھر کوئی بھی خانہ بدلیں)"},
     "upload": {"en": "…or upload a CSV", "ru": "…ya CSV upload karein", "ur": "…یا CSV اپ لوڈ کریں"},
-    "auto_new": {"en": "⚡ Auto work order + Telegram alert when a machine turns 🔴", "ru": "⚡ Machine 🔴 ho to auto work order + Telegram alert",
-                 "ur": "⚡ مشین 🔴 ہو تو خودکار ورک آرڈر + ٹیلیگرام الرٹ"},
+    "auto_new": {"en": "⚡ Auto work order + WhatsApp alert when a machine turns 🔴", "ru": "⚡ Machine 🔴 ho to auto work order + WhatsApp alert",
+                 "ur": "⚡ مشین 🔴 ہو تو خودکار ورک آرڈر + واٹس ایپ الرٹ"},
     "predict": {"en": "▶️ Predict", "ru": "▶️ Predict karein", "ur": "▶️ پیش گوئی کریں"},
     "rescoring": {"en": "Re-scoring machines with the new rows…", "ru": "Nayi readings ke saath check ho raha hai…", "ur": "نئی ریڈنگز کے ساتھ جانچ ہو رہی ہے…"},
     "bad_rows": {"en": "Could not read the rows: {e}", "ru": "Readings parh nahi saka: {e}", "ur": "ریڈنگز پڑھی نہیں جا سکیں: {e}"},
@@ -130,8 +130,9 @@ S: dict[str, dict[str, str]] = {
     # alerts
     "al_title": {"en": "🔔 Supervisor alerts", "ru": "🔔 Supervisor alerts", "ur": "🔔 سپروائزر الرٹس"},
     "al_bot_ok": {"en": "Telegram bot: ✅ configured", "ru": "Telegram bot: ✅ tayyar", "ur": "ٹیلیگرام بوٹ: ✅ تیار"},
-    "al_bot_no": {"en": "Telegram bot: ❌ not configured (set TELEGRAM_BOT_TOKEN)", "ru": "Telegram bot: ❌ set nahi (TELEGRAM_BOT_TOKEN lagayein)",
-                  "ur": "ٹیلیگرام بوٹ: ❌ سیٹ نہیں (TELEGRAM_BOT_TOKEN لگائیں)"},
+    "al_bot_no": {"en": "No alert channel set up yet: add WHATSAPP_PHONE and WHATSAPP_APIKEY to the secrets",
+                  "ru": "Abhi koi alert channel set nahi: WHATSAPP_PHONE aur WHATSAPP_APIKEY secrets mein lagayein",
+                  "ur": "ابھی کوئی الرٹ چینل سیٹ نہیں: WHATSAPP_PHONE اور WHATSAPP_APIKEY سیکرٹس میں لگائیں"},
     "al_chat_ok": {"en": "Supervisor chat: ✅ connected", "ru": "Supervisor chat: ✅ connected", "ur": "سپروائزر چیٹ: ✅ منسلک"},
     "al_chat_no": {"en": "Supervisor chat: ⏳ open the bot in Telegram and press **Start**, then reload",
                    "ru": "Supervisor chat: ⏳ Telegram mein bot khol kar **Start** dabayein, phir reload karein",
@@ -172,19 +173,19 @@ S: dict[str, dict[str, str]] = {
 **What this system does**
 1. **Predicts failures** — XGBoost on hourly voltage / rotation / pressure / vibration, error logs and maintenance history (Microsoft Azure Predictive Maintenance dataset, 100 machines, 1 year), plus engineering safety limits. Every machine is shown 🟢 / 🟡 / 🔴 with the reason.
 2. **Guides the technician** — questions in English, Urdu or Roman Urdu (text or voice via Whisper) are answered with repair steps and page numbers from real manufacturer manuals (ABB motors, Grundfos pumps), plus the machine's own repair history.
-3. **Does the paperwork** — work orders with priority, steps and the right technician; Telegram alert to the supervisor when a machine turns 🔴.""",
+3. **Does the paperwork** — work orders with priority, steps and the right technician; WhatsApp alert to the supervisor when a machine turns 🔴.""",
         "ru": """**Masla:** Pakistan ki textile, cement, pharma aur food factories mein har ghante ki achanak kharabi lakhon rupay ka nuqsan karti hai; repair ka ilm sirf chand senior technicians ke paas hota hai; manuals lambi English PDFs hain.
 
 **Yeh system kya karta hai**
 1. **Kharabi se pehle batata hai** — XGBoost model voltage / rotation / pressure / vibration, error logs aur maintenance history par (Microsoft Azure dataset, 100 machines, 1 saal), saath safety limits. Har machine 🟢 / 🟡 / 🔴 wajah ke saath.
 2. **Technician ki rehnumai** — English, Urdu ya Roman Urdu mein sawal (text ya awaaz, Whisper se); jawab mein asli manuals (ABB motors, Grundfos pumps) se repair steps aur page number, aur machine ki apni history.
-3. **Paperwork khud** — priority, steps aur sahi technician ke saath work order; machine 🔴 hone par supervisor ko Telegram alert.""",
+3. **Paperwork khud** — priority, steps aur sahi technician ke saath work order; machine 🔴 hone par supervisor ko WhatsApp alert.""",
         "ur": """**مسئلہ:** پاکستان کی ٹیکسٹائل، سیمنٹ، فارما اور فوڈ فیکٹریوں میں ہر گھنٹے کی اچانک خرابی لاکھوں روپے کا نقصان کرتی ہے؛ مرمت کا علم صرف چند سینئر ٹیکنیشنز کے پاس ہوتا ہے؛ مینوئل لمبی انگریزی پی ڈی ایف ہیں۔
 
 **یہ سسٹم کیا کرتا ہے**
 1. **خرابی سے پہلے بتاتا ہے** — وولٹیج، روٹیشن، پریشر، وائبریشن، ایرر لاگز اور مینٹیننس ہسٹری پر XGBoost ماڈل، ساتھ سیفٹی حدود۔ ہر مشین 🟢 / 🟡 / 🔴 وجہ کے ساتھ۔
 2. **ٹیکنیشن کی رہنمائی** — انگریزی، اردو یا رومن اردو میں سوال (متن یا آواز)؛ جواب میں اصل مینوئلز سے مرمت کے مراحل اور صفحہ نمبر، اور مشین کی اپنی تاریخ۔
-3. **کاغذی کارروائی خود** — ترجیح، مراحل اور درست ٹیکنیشن کے ساتھ ورک آرڈر؛ مشین 🔴 ہونے پر سپروائزر کو ٹیلیگرام الرٹ۔"""},
+3. **کاغذی کارروائی خود** — ترجیح، مراحل اور درست ٹیکنیشن کے ساتھ ورک آرڈر؛ مشین 🔴 ہونے پر سپروائزر کو واٹس ایپ الرٹ۔"""},
     "spend": {"en": "LLM: Gemini (primary, capped at ${b:.2f}; used ${u:.3f}) → Groq (free fallback) → offline manual tables. Calls: Gemini {g}, Groq {q}.",
               "ru": "LLM: Gemini (pehla, hadd ${b:.2f}; kharch ${u:.3f}) → Groq (free backup) → offline manual tables. Calls: Gemini {g}, Groq {q}.",
               "ur": "LLM: Gemini (حد ${b:.2f}؛ خرچ ${u:.3f}) → Groq (مفت بیک اپ) → آف لائن مینوئل ٹیبلز۔ کالز: Gemini {g}، Groq {q}۔"},

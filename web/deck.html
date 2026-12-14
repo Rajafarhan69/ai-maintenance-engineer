@@ -113,6 +113,18 @@ h1{font-size:104px}h2{font-size:84px}
 .fstep span{display:block;font-size:18px;color:var(--light);margin-top:4px;line-height:1.4;font-weight:600}
 .fstep.hot{background:linear-gradient(180deg,rgba(52,220,199,.26),rgba(52,220,199,.1));border-color:var(--aqua);transform:translateX(-8px)}
 .fstep.hot .n{background:var(--aqua);color:#002B2B}
+.phone{position:absolute;left:905px;top:455px;width:350px;z-index:4;border-radius:40px;background:#0b141a;padding:12px;
+  border:3px solid rgba(166,244,234,.35);box-shadow:0 30px 60px rgba(0,0,0,.55);opacity:0;transform:translateY(40px) scale(.94);
+  transition:opacity .6s var(--ease),transform .7s var(--ease);pointer-events:none}
+.phone.on{opacity:1;transform:none}
+.phone .ph-top{display:flex;align-items:center;gap:12px;padding:10px 12px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.phone .ph-av{width:40px;height:40px;border-radius:50%;background:var(--aqua);color:#002B2B;display:flex;align-items:center;justify-content:center;font:800 18px var(--display)}
+.phone .ph-top b{display:block;font:700 18px var(--body);color:#e9edef}
+.phone .ph-top span{display:block;font:600 13px var(--body);color:#25D366}
+.phone .ph-msg{margin:14px 6px 6px;background:#1f2c34;border-radius:4px 16px 16px 16px;padding:12px 14px 8px;font:500 14.5px/1.45 var(--body);color:#e9edef;white-space:pre-line}
+.phone .ph-msg b{color:#fff}
+.phone .ph-msg small{display:block;text-align:right;font-size:11px;color:#8696a0;margin-top:4px}
+.phone .ph-cap{text-align:center;font:700 13px var(--body);letter-spacing:.14em;color:var(--aqua);padding:8px 0 4px}
 .live{position:absolute;left:1290px;top:880px;display:flex;align-items:center;gap:20px}
 .live .qr{width:120px;height:120px;border-radius:16px;background:#fff;padding:8px}
 .live b{display:block;font:700 26px var(--display);color:#fff}
@@ -228,7 +240,7 @@ h1{font-size:104px}h2{font-size:84px}
       <div class="step in d6" style="left:31.5%;top:282px"><div class="num">02</div><b>Explains</b><span>Names the part and says why: "vibration up 36% in a day"</span></div>
       <div class="step in d8" style="left:46.4%;top:-118px"><div class="num">03</div><b>Guides</b><span>Urdu, Roman Urdu or English, text or voice, with manual page numbers</span></div>
       <div class="step in d10" style="left:61.3%;top:282px"><div class="num">04</div><b>Acts</b><span>Work order with priority, steps and the right technician</span></div>
-      <div class="step in d12" style="left:76.2%;top:-118px"><div class="num">05</div><b>Alerts</b><span>Telegram message to the supervisor when a machine turns red</span></div>
+      <div class="step in d12" style="left:76.2%;top:-118px"><div class="num">05</div><b>Alerts</b><span>WhatsApp message to the supervisor when a machine turns red</span></div>
     </div>
   </section>
 
@@ -246,11 +258,20 @@ h1{font-size:104px}h2{font-size:84px}
       </div>
       <div class="cursor" id="cursor" style="left:470px;top:300px"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#E8FFFB" stroke="#004D4D" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="click"></div></div>
     </div>
+    <div class="phone" id="phone" aria-label="WhatsApp alert on the supervisor's phone">
+      <div class="ph-top"><div class="ph-av">U</div><div><b>Ustad Maintenance Alerts</b><span>WhatsApp · now</span></div></div>
+      <div class="ph-msg">🔴 <b>MACHINE ALERT</b>
+Machine 24 is at HIGH risk of failure (90%) in the next 24 hours.
+Likely part: Coupling &amp; alignment
+• Vibration 72.0 mm/s is above the danger limit 65.2
+Work order created (P1 - Critical), assigned to Usman Tariq.<small>✓✓</small></div>
+      <div class="ph-cap">SUPERVISOR'S PHONE</div>
+    </div>
     <div class="flow" id="flow">
       <div class="glass fstep in d3 hot"><div class="n">1</div><div><b>Factory floor</b><span>100 machines live. 4 glow red right now.</span></div></div>
       <div class="glass fstep in d4"><div class="n">2</div><div><b>Machine 15</b><span>Coupling will fail: vibration +36%, error 5. It really did.</span></div></div>
       <div class="glass fstep in d5"><div class="n">3</div><div><b>Ask in Roman Urdu</b><span>Safety first, then steps with the exact ABB manual page.</span></div></div>
-      <div class="glass fstep in d6"><div class="n">4</div><div><b>Judges' own readings</b><span>Red at once, P1 work order to the right technician.</span></div></div>
+      <div class="glass fstep in d6"><div class="n">4</div><div><b>Judges' own readings</b><span>Red at once, P1 work order, WhatsApp alert in seconds.</span></div></div>
     </div>
     <div class="live in d7"><img class="qr" src="deck/qr.svg" alt="QR code for the live app"><div><b>Try it yourself</b><span>ai-maintenance-engineer-pk.streamlit.app</span></div></div>
   </section>
@@ -268,13 +289,13 @@ h1{font-size:104px}h2{font-size:84px}
       <span class="pill in d4"><i></i>Groq Whisper <small>voice</small></span>
       <span class="pill in d5"><i></i>Starlette API <small>+ web app</small></span>
       <span class="pill in d6"><i></i>Streamlit Cloud</span>
-      <span class="pill in d6"><i></i>Telegram Bot</span>
+      <span class="pill in d6"><i></i>WhatsApp alerts</span>
       <span class="pill in d7"><i></i>GitHub Actions</span>
     </div>
     <div class="flowchart">
       <div class="lane in d8" style="top:0"><span class="lbl">PREDICT</span>
         <span class="box">Sensor rows</span><span class="arrow"></span><span class="box">3h · 24h · 7d trends</span><span class="arrow"></span>
-        <span class="box">XGBoost + limits</span><span class="arrow"></span><span class="box">Risk · part · why</span><span class="arrow"></span><span class="box end">Work order + Telegram</span></div>
+        <span class="box">XGBoost + limits</span><span class="arrow"></span><span class="box">Risk · part · why</span><span class="arrow"></span><span class="box end">Work order + WhatsApp</span></div>
       <div class="lane in d10" style="top:130px"><span class="lbl">ANSWER</span>
         <span class="box">Text or voice</span><span class="arrow"></span><span class="box">Whisper + language</span><span class="arrow"></span>
         <span class="box">Manual pages + history</span><span class="arrow"></span><span class="box">Gemini → Groq → offline</span><span class="arrow"></span><span class="box end">Steps + page refs</span></div>
@@ -365,6 +386,8 @@ function demoLoop() {
   const show = () => {
     imgs.forEach((im, j) => im.classList.toggle('on', j === k));
     steps.forEach((s, j) => s.classList.toggle('hot', j === k));
+    const ph = document.getElementById('phone');
+    if (ph) ph.classList.toggle('on', k === imgs.length - 1);
     const [x, y] = spots[(k + 1) % spots.length];
     cursor.style.left = `${x}px`; cursor.style.top = `${y}px`;
     setTimeout(() => { cursor.classList.remove('clicking'); void cursor.offsetWidth; cursor.classList.add('clicking'); }, 2600);

@@ -1,12 +1,19 @@
-"""Supervisor alerts via Telegram when a machine turns red (with an in-app log as backup)."""
+"""Supervisor alerts when a machine turns red: WhatsApp (plus Telegram, and an in-app log).
+
+WhatsApp is the main channel because Telegram does not work reliably in Pakistan without a VPN or
+proxy, while almost every supervisor already has WhatsApp. An alert goes to each channel whose secrets
+are set, and it is always saved in the app's alert log as well. Slack and email are planned next.
+"""
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import datetime, timedelta
 
 import requests
 
+from . import store
 from .config import STATE_DIR, secret
 
 ALERT_LOG = STATE_DIR / "alerts.json"
@@ -15,13 +22,63 @@ COOLDOWN = timedelta(hours=6)  # don't spam the supervisor about the same machin
 _lock = threading.Lock()
 
 
+# ------------------------------------------------------------------ WhatsApp (Twilio or CallMeBot)
+def _twilio_ready() -> bool:
+    return bool(secret("TWILIO_ACCOUNT_SID") and secret("TWILIO_AUTH_TOKEN"))
+
+
+def whatsapp_ready() -> bool:
+    return bool(secret("WHATSAPP_PHONE") and (_twilio_ready() or secret("WHATSAPP_APIKEY")))
+
+
+def _send_twilio(text: str) -> tuple[bool, str]:
+    """WhatsApp via Twilio (the free sandbox works for a demo; a WhatsApp Business sender in production)."""
+    sid = secret("TWILIO_ACCOUNT_SID")
+    to = secret("WHATSAPP_PHONE").replace(" ", "")
+    frm = secret("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886") or "whatsapp:+14155238886"
+    try:
+        r = requests.post(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json", timeout=20,
+                          auth=(sid, secret("TWILIO_AUTH_TOKEN")),
+                          data={"From": frm if frm.startswith("whatsapp:") else f"whatsapp:{frm}",
+                                "To": f"whatsapp:{to}", "Body": text[:1500]})
+        if r.ok:
+            return True, "sent"
+        try:
+            return False, str(r.json().get("message", r.text))[:160]
+        except Exception:
+            return False, r.text[:160]
+    except Exception as e:
+        return False, f"WhatsApp unreachable: {str(e)[:120]}"
+
+
+def send_whatsapp(text: str) -> tuple[bool, str]:
+    """WhatsApp to the supervisor: Twilio if its keys are set, otherwise free CallMeBot."""
+    if not whatsapp_ready():
+        return False, "WHATSAPP_PHONE and a WhatsApp key (Twilio or CallMeBot) not set"
+    if _twilio_ready():
+        return _send_twilio(text)
+    try:
+        r = requests.get("https://api.callmebot.com/whatsapp.php", timeout=20,
+                         params={"phone": secret("WHATSAPP_PHONE"), "text": text,
+                                 "apikey": secret("WHATSAPP_APIKEY")})
+        body = re.sub(r"<[^>]+>", " ", r.text)
+        body = re.sub(r"\s+", " ", body).strip()
+        low = body.lower()
+        ok = r.ok and ("queued" in low or "sent" in low) and "error" not in low and "invalid" not in low
+        return ok, "sent" if ok else (body[:160] or f"HTTP {r.status_code}")
+    except Exception as e:
+        return False, f"WhatsApp unreachable: {str(e)[:120]}"
+
+
+# ------------------------------------------------------------------ Telegram
 def _api(method: str) -> str:
     return f"https://api.telegram.org/bot{secret('TELEGRAM_BOT_TOKEN')}/{method}"
 
 
 def chat_id() -> str:
     """Configured chat id, or discover it from the latest message sent to the bot."""
-    cid = secret("TELEGRAM_CHAT_ID") or (CHAT_FILE.read_text().strip() if CHAT_FILE.exists() else "")
+    cid = secret("TELEGRAM_CHAT_ID") or str(store.read("telegram_chat", "", CHAT_FILE.with_suffix(".json")) or "") \
+        or (CHAT_FILE.read_text().strip() if CHAT_FILE.exists() else "")
     if cid or not secret("TELEGRAM_BOT_TOKEN"):
         return cid
     try:
@@ -31,11 +88,15 @@ def chat_id() -> str:
             chat = msg.get("chat")
             if chat:
                 cid = str(chat["id"])
-                CHAT_FILE.write_text(cid)
+                store.write("telegram_chat", cid, CHAT_FILE.with_suffix(".json"))
                 return cid
     except Exception:
         pass
     return ""
+
+
+def remember_chat(cid: str) -> None:
+    store.write("telegram_chat", str(cid), CHAT_FILE.with_suffix(".json"))
 
 
 def telegram_ready() -> bool:
@@ -57,13 +118,40 @@ def send_telegram(text: str) -> tuple[bool, str]:
         return False, f"Telegram unreachable: {str(e)[:120]}"
 
 
+# ------------------------------------------------------------------ all channels
+CHANNELS = [  # (name, is it set up?, send function) in order of preference
+    ("WhatsApp", whatsapp_ready, send_whatsapp),
+    ("Telegram", telegram_ready, send_telegram),
+]
+
+
+def channels() -> list[dict]:
+    """Every channel and whether its secrets are set, for the Alerts page."""
+    return [{"name": n, "ready": bool(ready())} for n, ready, _ in CHANNELS]
+
+
+def any_ready() -> bool:
+    return any(ready() for _, ready, _ in CHANNELS)
+
+
+def send_all(text: str) -> tuple[bool, str, list[str]]:
+    """Send to every channel that is set up. Returns (delivered anywhere, summary, channel names)."""
+    used, parts, ok_any = [], [], False
+    for name, ready, send in CHANNELS:
+        if not ready():
+            continue
+        ok, info = send(text)
+        used.append(name)
+        ok_any = ok_any or ok
+        parts.append(f"{name}: {info}")
+    if not used:
+        return False, "No alert channel set up (add WHATSAPP_PHONE and a Twilio or CallMeBot key)", []
+    return ok_any, " · ".join(parts), used
+
+
 def load_log() -> list[dict]:
-    if ALERT_LOG.exists():
-        try:
-            return json.loads(ALERT_LOG.read_text(encoding="utf-8"))
-        except Exception:
-            return []
-    return []
+    data = store.read("alerts", [], ALERT_LOG)
+    return data if isinstance(data, list) else []
 
 
 def recently_alerted(machine_id: int) -> bool:
@@ -92,12 +180,14 @@ def alert_red_machine(machine_id: int, risk: float, component: str, part: str, r
             lines += ["", f"Work order {work_order['id']} created ({work_order['priority']}), "
                           f"assigned to {work_order['assigned_to']}."]
             lines += [f"{i}. {s}" for i, s in enumerate(work_order["steps"][:4], 1)]
+            n = int(work_order["id"][-3:])
+            lines += ["", f"Reply 'start {n}' when work begins and 'done {n}' when it is fixed."]
         text = "\n".join(lines)
-        ok, info = send_telegram(text)
+        ok, info, used = send_all(text)
         entry = {"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "machine_id": int(machine_id),
-                 "risk": round(float(risk), 3), "channel": "telegram", "delivered": ok, "info": info,
-                 "text": text}
+                 "risk": round(float(risk), 3), "channel": ", ".join(used) or "app only",
+                 "delivered": ok, "info": info, "text": text}
         log = load_log()
         log.append(entry)
-        ALERT_LOG.write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
+        store.write("alerts", log, ALERT_LOG)
         return entry

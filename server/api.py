@@ -87,7 +87,7 @@ def _machine_brief(r: pd.Series, lang: str) -> dict:
 
 
 def _automate(row: pd.Series, lang: str, send_alert: bool = True) -> tuple[dict, dict | None]:
-    """Red machine -> work order (+ Telegram alert). Same rules as the Streamlit app."""
+    """Red machine -> work order (+ supervisor alert). Same rules as the Streamlit app."""
     p = get_predictor()
     reasons = p.explain(row)
     comp = row["likely_component"]
@@ -243,7 +243,7 @@ def _answer_json(a) -> dict:
         "question": a.question, "language": a.language, "english": a.english, "answer": a.answer,
         "steps": a.steps, "citations": a.citations, "safety": a.safety, "history_note": a.history_note,
         "history_lines": a.history_lines, "likely_component": a.likely_component, "priority": a.priority,
-        "machine_id": a.machine_id, "provider": a.provider, "offline": a.offline,
+        "machine_id": a.machine_id, "provider": a.provider, "offline": a.offline, "proofs": a.proofs,
         "sources": [{"manual": h.manual, "page": h.page, "text": h.text[:600], "score": _num(h.score)} for h in a.sources],
     }
 
@@ -318,14 +318,15 @@ async def update_workorder(request: Request):
 
 
 async def alerts_info(request: Request):
-    ready = alerts.telegram_ready()
-    return _ok({"telegram_ready": ready, "chat_ready": bool(alerts.chat_id()) if ready else False,
+    tg = alerts.telegram_ready()
+    return _ok({"ready": alerts.any_ready(), "channels": alerts.channels(), "telegram_ready": tg,
+                "chat_ready": bool(alerts.chat_id()) if tg else False,
                 "log": list(reversed(alerts.load_log()))[:50]})
 
 
 async def alerts_test(request: Request):
-    ok, info = await run_in_threadpool(alerts.send_telegram,
-                                       "✅ Test from AI Maintenance Engineer: alerts are working.")
+    ok, info, _ = await run_in_threadpool(alerts.send_all,
+                                          "✅ Test from AI Maintenance Engineer: alerts are working.")
     return _ok({"delivered": ok, "info": info})
 
 
@@ -378,9 +379,21 @@ class _FreshStatic(StaticFiles):
 
 
 def warm_up() -> None:
-    """Load the model and score the demo hour in the background so the first visit is quick."""
+    """Load the model and score the demo hour in the background so the first visit is quick,
+    and start the two-way Telegram bot (it waits quietly until a bot token is set)."""
+    try:
+        from src import telegram_bot
+        telegram_bot.start()
+    except Exception:
+        pass
     try:
         _fleet(str(DEMO_TIME))
+    except Exception:
+        pass
+    try:   # load the manual search and open the AI connection, so the first question is quick too
+        from src.rag import get_search
+        get_search().search("motor overheating")   # the first search loads the language model
+        llm.warm_up()
     except Exception:
         pass
 

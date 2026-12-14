@@ -1,6 +1,6 @@
 """Tests for the JSON API behind the web front end (server/api.py).
 
-Work orders and alerts go to temporary files, Telegram is switched off and the AI answer is faked,
+Work orders and alerts go to temporary files, phone alerts are switched off and the AI answer is faked,
 so these tests never touch the demo data, the network or the paid AI services.
 """
 import pytest
@@ -15,8 +15,9 @@ def client(tmp_path, monkeypatch):
     from src import alerts, workorders
     monkeypatch.setattr(workorders, "WO_FILE", tmp_path / "wo.json")
     monkeypatch.setattr(alerts, "ALERT_LOG", tmp_path / "alerts.json")
-    monkeypatch.setattr(alerts, "telegram_ready", lambda: False)
-    monkeypatch.setattr(alerts, "send_telegram", lambda text: (False, "Telegram not set up"))
+    for name in ("whatsapp_ready", "telegram_ready"):
+        monkeypatch.setattr(alerts, name, lambda: False)
+    monkeypatch.setattr(alerts, "CHANNELS", [(n, lambda: False, s) for n, _, s in alerts.CHANNELS])
     return TestClient(Starlette(routes=api.routes))
 
 

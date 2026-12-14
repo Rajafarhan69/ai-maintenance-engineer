@@ -6,6 +6,7 @@ import re
 import threading
 from datetime import datetime
 
+from . import store
 from .config import STATE_DIR
 from .predictor import COMPONENT_INFO
 
@@ -27,16 +28,12 @@ PRIORITY_SLA = {"P1 - Critical": "Fix within 4 hours", "P2 - High": "Fix within 
 
 
 def load_all() -> list[dict]:
-    if WO_FILE.exists():
-        try:
-            return json.loads(WO_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            return []
-    return []
+    data = store.read("work_orders", [], WO_FILE)
+    return data if isinstance(data, list) else []
 
 
 def _save(orders: list[dict]) -> None:
-    WO_FILE.write_text(json.dumps(orders, indent=2, ensure_ascii=False), encoding="utf-8")
+    store.write("work_orders", orders, WO_FILE)
 
 
 def priority_for(risk: float | None, status: str | None = None) -> str:
@@ -124,6 +121,16 @@ def update_status(wo_id: str, status: str) -> None:
             if o["id"] == wo_id:
                 o["status"] = status
                 o["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+        _save(orders)
+
+
+def mark(wo_id: str, **fields) -> None:
+    """Save extra fields on one order (e.g. when a reminder was sent)."""
+    with _lock:
+        orders = load_all()
+        for o in orders:
+            if o["id"] == wo_id:
+                o.update(fields)
         _save(orders)
 
 

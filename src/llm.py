@@ -34,11 +34,10 @@ class LLMResult:
 
 # ---------------- spend tracking
 def _read_spend() -> dict:
-    if SPEND_FILE.exists():
-        try:
-            return json.loads(SPEND_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+    from . import store
+    data = store.read("llm_spend", None, SPEND_FILE)
+    if isinstance(data, dict):
+        return data
     return {"gemini_usd": 0.0, "gemini_calls": 0, "groq_calls": 0, "input_tokens": 0, "output_tokens": 0}
 
 
@@ -47,7 +46,8 @@ def _add_spend(**kw) -> None:
         s = _read_spend()
         for k, v in kw.items():
             s[k] = s.get(k, 0) + v
-        SPEND_FILE.write_text(json.dumps(s, indent=2), encoding="utf-8")
+        from . import store
+        store.write("llm_spend", s, SPEND_FILE)
 
 
 def spend_summary() -> dict:
@@ -63,11 +63,36 @@ def gemini_allowed() -> bool:
 
 
 # ---------------- providers
+_clients: dict = {}
+
+
+def _client(kind: str):
+    """One client per provider and key, so every question reuses the same open connection."""
+    key = secret("GEMINI_API_KEY" if kind == "gemini" else "GROQ_API_KEY")
+    if (kind, key) not in _clients:
+        if kind == "gemini":
+            from google import genai
+            _clients[(kind, key)] = genai.Client(api_key=key)
+        else:
+            from groq import Groq
+            _clients[(kind, key)] = Groq(api_key=key)
+    return _clients[(kind, key)]
+
+
+def warm_up() -> None:
+    """Open the Gemini connection ahead of the first question (a free model lookup, no tokens used)."""
+    try:
+        if secret("GEMINI_API_KEY"):
+            _client("gemini").models.get(model=GEMINI_MODEL)
+    except Exception:
+        pass
+
+
 def _gemini(system: str, prompt: str, json_mode: bool, max_tokens: int) -> LLMResult:
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=secret("GEMINI_API_KEY"))
+    client = _client("gemini")
     cfg = dict(system_instruction=system, temperature=0.2, max_output_tokens=max_tokens)
     if json_mode:
         cfg["response_mime_type"] = "application/json"
@@ -87,9 +112,7 @@ def _gemini(system: str, prompt: str, json_mode: bool, max_tokens: int) -> LLMRe
 
 
 def _groq(system: str, prompt: str, json_mode: bool, max_tokens: int) -> LLMResult:
-    from groq import Groq
-
-    client = Groq(api_key=secret("GROQ_API_KEY"))
+    client = _client("groq")
     kw = {}
     if json_mode:
         kw["response_format"] = {"type": "json_object"}

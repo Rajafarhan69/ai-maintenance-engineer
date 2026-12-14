@@ -273,3 +273,8 @@ html[dir=rtl] .lang button{min-height:34px}
 /* decorative glows must never widen the page (in Urdu, right-to-left, they pushed it sideways on phones) */
 html,body{overflow-x:hidden}
 @supports (overflow:clip){html,body{overflow-x:clip}}
+
+/* the manual's own words under a repair step: proof that the page reference is real */
+.proof{display:block;margin-top:5px;font-size:12.5px;line-height:1.45;font-style:italic;color:var(--light);opacity:.9;text-decoration:none;text-align:left;direction:ltr}
+.proof em{font-style:normal;font-weight:800;margin-left:4px;padding:1px 7px;border-radius:99px;background:rgba(166,244,234,.16);white-space:nowrap}
+a.proof[href]:hover{opacity:1;text-decoration:underline}
