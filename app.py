@@ -38,7 +38,11 @@ if __name__ == "__main__":
               // Run in the Streamlit page itself (same origin), so the sandboxed iframe can't block it, and move
               // the whole tab: Streamlit Cloud keeps its own frame hidden until the Streamlit page says it's
               // ready, so going there inside that frame would leave visitors looking at a spinner.
-              window.parent.eval("(window.top || window).location.replace(new URL('ui/', location.href).href)");
+              // Streamlit Cloud's frame may not move the tab itself (sandbox), so the outer page runs the move.
+              window.parent.eval(
+                "var u = new URL('ui/', location.href).href;" +
+                "try { window.top.eval('location.replace(' + JSON.stringify(u) + ')'); }" +
+                "catch (e) { location.replace(u); }");
             } catch (e) {}
             </script>""",
             height=0,
