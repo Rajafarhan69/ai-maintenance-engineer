@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // Opened inside Streamlit Cloud's own frame (which it keeps hidden)? Then show the app in the whole tab.
+  // The frame is sandboxed, so the outer page (same site) is asked to make the move.
+  if (window.top !== window) {
+    try { window.top.eval('location.replace(' + JSON.stringify(location.href) + ')'); } catch (e) {}
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Maintenance Engineer</title>
 <meta name="description" content="AI maintenance engineer for Pakistani factories: failure prediction, manual answers in Urdu and English, automatic work orders.">
