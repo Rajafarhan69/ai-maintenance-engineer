@@ -2,6 +2,8 @@
 
 **Infinity Hack '26 · AI Track** · Team **Techy Buddy** · built by **Raja Farhan**
 
+[![Tests](https://github.com/Rajafarhan69/ai-maintenance-engineer/actions/workflows/tests.yml/badge.svg)](https://github.com/Rajafarhan69/ai-maintenance-engineer/actions/workflows/tests.yml) [![Live demo](https://img.shields.io/badge/live%20demo-open-00B3A6)](https://ai-maintenance-engineer-pk.streamlit.app)
+
 Pakistan's textile, cement, pharma and food plants lose lakhs of rupees for every hour a motor, pump or
 compressor breaks down unexpectedly. Repair knowledge sits in one or two senior technicians' heads, manuals
 are 200–500-page English PDFs, and repair history lives in paper registers and WhatsApp chats.
@@ -57,10 +59,45 @@ confusion matrix and per-part scores, is on the app's **📊 Accuracy report** p
 - ✅ Telegram alerts to the supervisor when a machine turns 🔴 (at most one per machine every 6 hours)
 - ✅ Accuracy report: precision, recall, F1, confusion matrix, per-component scores, warning lead time
 - ✅ Live deployment (Streamlit Community Cloud, serving both the web app and its JSON API)
-- ✅ **Judge test page:** type or upload new sensor rows and get an instant prediction, work order and alert
+- ✅ **Test page:** type or upload new sensor rows and get an instant prediction, work order and alert
   (try [`docs/sample_new_rows.csv`](docs/sample_new_rows.csv): 4 hours of rising vibration on machine 24, which turns 🔴 for the coupling)
 
+**New in the final version**
+- ✅ **Ride along with Ustad:** a 6-stop guided walk through the whole app, with a *Try it* button at each stop (Factory floor → Machine 15 → test readings → ask a question → work orders → savings)
+- ✅ **Listen:** every answer can be read aloud, Urdu answers in an Urdu voice
+- ✅ **The manual's own words:** under every repair step, the exact sentence from the manual it came from, with a link to that page
+- ✅ **How soon and how sure:** red machines show *"most likely in 6–18 hours"* and *"10 in 10 warnings like this were real"*, measured on the test months ([`scripts/calibrate_eta.py`](scripts/calibrate_eta.py))
+- ✅ **Rupee savings calculator** on the Accuracy page: change the loss per hour and see the yearly saving
+- ✅ **Two-way Telegram:** the supervisor replies `start 5` / `done 5` to update a work order, `list` to see open ones; a reminder goes out if a P1/P2 order is still open after 2 hours
+- ✅ **Permanent storage:** work orders and alerts survive restarts when a free Postgres database (`DATABASE_URL`) is set; files otherwise
+- ✅ Dangerous single readings turn a machine 🔴 at once; unknown machine numbers get a clear note
+
 ## Architecture
+
+```mermaid
+flowchart LR
+    S["Sensor rows<br/>hourly CSV or typed"] --> F["Features<br/>3h / 24h / 7d trends,<br/>errors, part age"]
+    F --> X["XGBoost<br/>5 classes"]
+    F --> L["Safety limits<br/>latest reading + 3h avg"]
+    X --> R{"Risk<br/>🟢 🟡 🔴"}
+    L --> R
+    R --> D["Factory floor<br/>+ machine page"]
+    R -- 🔴 --> W["Work order<br/>priority, steps,<br/>technician"]
+    W --> T["Telegram / WhatsApp<br/>alert"]
+    T -- "done 5" --> W
+
+    Q["Question<br/>text or voice<br/>EN · Urdu · Roman Urdu"] --> V["Whisper<br/>(Groq)"]
+    V --> U["Understand +<br/>translate"]
+    Q --> U
+    U --> M["Manual search<br/>FAISS + keywords<br/>ABB motor · Grundfos pump"]
+    U --> H["Repair history<br/>maintenance, errors,<br/>failures"]
+    M --> A["Answer<br/>Gemini → Groq → offline"]
+    H --> A
+    A --> O["Steps in the same language<br/>+ manual's own words + page<br/>+ 🔊 Listen"]
+    O -.-> W
+```
+
+<details><summary>The same, as text</summary>
 
 ```
                  ┌──────────────────────── Prediction ────────────────────────┐
@@ -85,6 +122,7 @@ LLM providers: Gemini 3.5 Flash-Lite (primary, hard $5 spend cap) ─► Groq gp
 Web app (web/, plain HTML + JS, no build step) ──► JSON API (server/api.py, Starlette routes)
    └── both served at /ui/ by `streamlit run app.py` (st.App locally; added to the running server on Streamlit Cloud)
 ```
+</details>
 
 | Folder / file | Purpose |
 |---|---|
@@ -101,9 +139,13 @@ Web app (web/, plain HTML + JS, no build step) ──► JSON API (server/api.py
 | `src/history.py` | Repair-history search over the maintenance, error and failure logs |
 | `src/workorders.py` | Work-order creation, priority, technician assignment |
 | `src/alerts.py` | Telegram alerts (finds the chat id automatically), alert log |
+| `src/store.py` | Saves work orders, alerts and settings: Postgres when `DATABASE_URL` is set, JSON files otherwise |
+| `src/telegram_bot.py` | Two-way Telegram: `start` / `done` / `list` / `machine N` replies, 2-hour reminders |
+| `src/speech.py` | Reads answers aloud (Urdu voice for Urdu) |
 | `src/llm.py` | Gemini then Groq fallback, spend tracking with a hard budget cap, Whisper |
+| `scripts/calibrate_eta.py` | Measures "how soon, how sure" for red machines on the test months |
 | `scripts/train.py` | Downloads the data, trains the model, writes metrics and runtime files |
-| `tests/` | 38 tests: model, explanations, manual search, history, work orders, languages, and the web API |
+| `tests/` | 46 tests (run on every push by GitHub Actions): model, explanations, manual search, history, work orders, languages, and the web API |
 
 ### Machine parts in this dataset
 In the dataset the parts are named comp1–comp4, and each part's failures follow one sensor and one error
@@ -150,6 +192,8 @@ python -m pytest -q          # runs all checks
 ```
 
 ## Business impact
+- The **savings calculator** on the Accuracy page: with Rs 50,000 lost per stopped hour and 4 hours saved per caught failure, the 171 failures caught in the test months are worth about **Rs 14 crore a year for 100 machines** (about Rs 13.5 lakh per machine). Every number can be changed.
+- Suggested price: **Rs 2,000 per machine per month** (Rs 24,000 a year), well under 2% of the saving.
 - A single avoided breakdown of a critical motor saves a mid-size textile mill **lakhs of rupees** in lost production; the model gives about **20 hours of warning** on average.
 - Floor technicians get answers **in their own language** from manuals they would never read.
 - Every repair becomes a searchable work order, so **knowledge stays in the company** when senior technicians leave.
