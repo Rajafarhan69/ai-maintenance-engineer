@@ -199,7 +199,7 @@ const S = {
   al_eyebrow: ['WHATSAPP, ONE MESSAGE PER MACHINE EVERY 6 HOURS', 'WHATSAPP, HAR MACHINE KA 6 GHANTE MEIN EK MESSAGE', 'واٹس ایپ، ہر مشین کا 6 گھنٹے میں ایک پیغام'],
   al_ready: ['Alerts are connected', 'Alerts connected hain', 'الرٹس جڑے ہوئے ہیں'],
   al_not: ['Phone alerts are not set up yet', 'Phone alerts abhi set nahi', 'فون الرٹس ابھی سیٹ نہیں'],
-  al_not2: ['Alerts are still saved here. To get them on WhatsApp, add WHATSAPP_PHONE and a Twilio or CallMeBot key to the app secrets.', 'Alerts phir bhi yahan save hote hain. WhatsApp par lene ke liye WHATSAPP_PHONE aur Twilio ya CallMeBot key secrets mein daalein.', 'الرٹس پھر بھی یہاں محفوظ ہوتے ہیں۔ واٹس ایپ پر لینے کے لیے WHATSAPP_PHONE اور Twilio یا CallMeBot کی کلید سیکرٹس میں ڈالیں۔'],
+  al_not2: ['Alerts are still saved here. To get them on WhatsApp, add WHATSAPP_PHONE and your Green-API keys to the app secrets.', 'Alerts phir bhi yahan save hote hain. WhatsApp par lene ke liye WHATSAPP_PHONE aur Green-API keys secrets mein daalein.', 'الرٹس پھر بھی یہاں محفوظ ہوتے ہیں۔ واٹس ایپ پر لینے کے لیے WHATSAPP_PHONE اور Green-API کیز سیکرٹس میں ڈالیں۔'],
   al_chat_no: ['Open the bot in Telegram and press Start so it knows where to send alerts.', 'Telegram mein bot khol kar Start dabayein taake usay pata ho alert kahan bhejna hai.', 'ٹیلیگرام میں بوٹ کھول کر Start دبائیں تاکہ اسے پتا ہو الرٹ کہاں بھیجنا ہے۔'],
   al_test: ['Send a test alert', 'Test alert bhejein', 'ٹیسٹ الرٹ بھیجیں'],
   al_log: ['Alert log', 'Alert log', 'الرٹ لاگ'],
