@@ -18,6 +18,7 @@ This project is an **AI employee for the maintenance team** that does three jobs
 
 **Live demo:** https://ai-maintenance-engineer-pk.streamlit.app opens the new interface directly. The first visit can take a minute while the free server wakes up. The classic Streamlit page, with the same features, is at https://ai-maintenance-engineer-pk.streamlit.app/?classic=1  
 **Run locally:** `streamlit run app.py` opens the new interface; the classic Streamlit page is at `/classic`  
+**Demo video:** [Part 1](https://www.loom.com/share/209ac52ae1174660bdb9c09906736595) · [Part 2](https://www.loom.com/share/03bcf14258fb4bba9c2b1f5245f49748) (two parts because of Loom's 5-minute limit)  
 **Demo video script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · **Pitch deck:** [docs/Pitch_Deck.pptx](docs/Pitch_Deck.pptx)
 
 **The interface:** a live isometric **factory floor** (100 machines in 5 bays, glowing red beacons on machines at risk, a plant clock to replay the test months), a **machine page** that lights up the failing part on a motor-and-pump drawing, an **Ask** chat that shows which manual pages it read, a **readings tester**, printable **work-order tickets** and the **Accuracy report**. "Ustad", the maintenance-robot mascot, keeps the team company; he never jokes about a failure.
