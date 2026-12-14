@@ -1,0 +1,36 @@
+{
+  "measured_on": "test period 2015-10-01 to 2016-01-01 (never used in training)",
+  "red_warnings": 1548,
+  "real_share": 0.966,
+  "hours_left": {
+    "p25": 6.0,
+    "median": 12.0,
+    "p75": 18.0
+  },
+  "bands": [
+    {
+      "from": 0.69,
+      "to": 0.8,
+      "warnings": 13,
+      "real_share": 0.615
+    },
+    {
+      "from": 0.8,
+      "to": 0.9,
+      "warnings": 23,
+      "real_share": 0.609
+    },
+    {
+      "from": 0.9,
+      "to": 0.97,
+      "warnings": 50,
+      "real_share": 0.7
+    },
+    {
+      "from": 0.97,
+      "to": 1.0,
+      "warnings": 1462,
+      "real_share": 0.984
+    }
+  ]
+}

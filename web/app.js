@@ -134,13 +134,55 @@ async function route() {
     if (token !== routeToken) return;
     renderSide(page === 'machine' ? 'floor' : page);
     await PAGES[page](view, arg, params, token);
-    if (token === routeToken) window.scrollTo({ top: 0 });
+    if (token === routeToken) { window.scrollTo({ top: 0 }); lastRendered = token; if (ride >= 0) drawRide(); }
   } catch (e) {
     if (token !== routeToken) return;
     view.innerHTML = `<div class="card empty">${mascot('sleepy', 120)}<b>${esc(T('error', { e: e.message }))}</b><span>${T('waking')}</span><button class="btn" onclick="location.reload()">↻</button></div>`;
   }
 }
 window.addEventListener('hashchange', route);
+
+// ------------------------------------------------------------------ "Ride along with Ustad": a 60-second guided walk
+let lastRendered = 0, ride = -1;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const RIDE = [
+  { go: '#/floor', el: '.map', k: 'r1' },
+  { go: '#/machine/15', el: '#view .dark', k: 'r2' },
+  { go: '#/new', el: '#check', k: 'r3', try: async () => { $('[data-pre="1"]')?.click(); await wait(250); $('#check')?.click(); } },
+  { go: '#/ask', el: '.composer', k: 'r4', try: async () => { $('#askQ').value = T('r4_q'); $('#askForm').requestSubmit(); } },
+  { go: '#/wo', el: '#view .dark', k: 'r5' },
+  { go: '#/acc', el: '#savings', k: 'r6' },
+];
+document.addEventListener('click', (e) => { if (e.target.closest('[data-ride]')) rideTo(0); });
+async function rideTo(i) {
+  ride = i;
+  $$('.ride-hl').forEach((e) => e.classList.remove('ride-hl'));
+  document.body.classList.toggle('riding', i >= 0 && i < RIDE.length);
+  if (i < 0 || i >= RIDE.length) { $('#ride')?.remove(); ride = -1; return; }
+  const s = RIDE[i];
+  drawRide();
+  if (location.hash !== s.go) { location.hash = s.go; await wait(60); }
+  for (let n = 0; n < 80 && lastRendered !== routeToken; n++) await wait(100);   // wait for the page to finish drawing
+  if (ride !== i) return;
+  const el = $(s.el);
+  if (el) { el.classList.add('ride-hl'); const y = el.getBoundingClientRect().top + window.scrollY - 24; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+}
+function drawRide() {
+  const s = RIDE[ride];
+  let box = $('#ride');
+  if (!box) { box = document.createElement('div'); box.id = 'ride'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', T('ride_start')); document.body.appendChild(box); }
+  const last = ride === RIDE.length - 1;
+  box.innerHTML = `<div class="ride-m">${mascot(last ? 'happy' : 'hello', 70)}</div>
+    <div class="ride-b"><div class="ride-n">${T('ride_start').toUpperCase()} · ${ride + 1} / ${RIDE.length}</div><b>${T(s.k + 't')}</b><p>${T(s.k)}</p>
+      <div class="ride-a"><button class="btn ghost-d" data-r="x">${T('ride_end')}</button>${ride ? `<button class="btn ghost-d" data-r="-1">${T('ride_back')}</button>` : ''}${s.try ? `<button class="btn aqua" data-r="try">▶ ${T('ride_try')}</button>` : ''}<button class="btn main" data-r="1">${last ? T('ride_done') : T('ride_next')}<span class="go">${ARROW}</span></button></div></div>`;
+  box.querySelectorAll('[data-r]').forEach((b) => b.onclick = async () => {
+    const r = b.dataset.r;
+    if (r === 'x') return rideTo(-1);
+    if (r === 'try') { b.disabled = true; await s.try(); return; }
+    const next = ride + Number(r);
+    rideTo(next >= RIDE.length ? -1 : next);
+  });
+}
 
 // ------------------------------------------------------------------ factory floor
 function floorSVG(machines) {
@@ -226,6 +268,7 @@ async function pageFloor(view, _a, params) {
   view.innerHTML = `
   <header class="head">
     <div class="grow"><div class="eyebrow">${T('plant')} · ${fmtTime(f.time)}</div><h1>${title}</h1></div>
+    <button class="btn ride-btn" data-ride>${mascot('hello', 30)}${T('ride_start')}</button>
     <form id="find" class="btn" style="padding:0 18px;min-width:230px" role="search">${svgI('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 17, '#4D7471')}<input aria-label="${T('find')}" placeholder="${T('find')}" inputmode="numeric" style="border:0;outline:0;background:transparent;font:600 14px var(--body);color:var(--ink);flex:1;min-width:0"></form>
     ${reds.length ? `<button class="btn main" id="sendAll">${reds.length === 1 ? T('send_wo1') : T('send_wo', { n: reds.length })}<span class="go">${ARROW}</span></button>` : ''}
   </header>
@@ -368,6 +411,7 @@ async function pageMachine(view, arg) {
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${chip}<span style="font-size:13px;color:var(--light)">${T('checked', { t: fmtTime(m.time) })}</span></div>
       ${machineDrawing(m.component, m.status)}
       <div style="display:flex;align-items:center;gap:10px"><span class="chip ${red ? 'redsoft' : 'watch'}" style="font-size:13px">${esc(m.part)} · ${pct(m.risk)}</span></div>
+      ${red ? outlookHTML(m.risk) : ''}
     </div>
     <div style="flex:1;min-width:0;padding:24px 26px 24px 10px;display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:center;gap:10px"><span style="width:44px;flex-shrink:0">${mascot(red ? 'focused' : 'happy', 44)}</span><h2>${T('why')}</h2></div>
@@ -433,9 +477,35 @@ function answerHTML(turn, idx) {
     ${a.history_note || (a.history_lines || []).length ? `<details><summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--light)">${T('history_used')}</summary><div class="${rtl}" style="font-size:14px;line-height:1.6;margin-top:6px">${a.history_note ? esc(a.history_note) + '<br>' : ''}${(a.history_lines || []).map((l) => '• ' + esc(l)).join('<br>')}</div></details>` : ''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:4px">
       <button class="btn aqua" data-wo="${idx}">${T('make_wo')}</button>
+      <button class="btn ghost-d" data-say="${idx}">🔊 ${T('listen')}</button>
       ${cites[0] && manualFile(cites[0].manual) ? `<a class="btn ghost-d" target="_blank" rel="noopener" href="manuals/${manualFile(cites[0].manual)}#page=${cites[0].page}">${T('open_page', { p: cites[0].page })}</a>` : ''}
     </div>
   </div>`;
+}
+
+// Read an answer aloud (Urdu answers in an Urdu voice). A second click stops it.
+let voice = null;
+const listenLabel = () => '🔊 ' + T('listen');
+async function sayAnswer(a, btn) {
+  const wasPlaying = btn.dataset.playing;
+  if (voice) { voice.pause(); voice = null; }
+  $$('[data-say]').forEach((b) => { b.innerHTML = listenLabel(); delete b.dataset.playing; });
+  if (wasPlaying) return;
+  const noRef = (s) => String(s || '').replace(/\([^)]*p\.\s*\d+[^)]*\)/g, '').trim();
+  const text = [noRef(a.answer), noRef(a.safety), ...a.steps.map((s, i) => `${i + 1}. ${noRef(s)}`)].filter(Boolean).join('\n');
+  btn.innerHTML = '⏳ ' + T('listen_wait');
+  try {
+    const r = await fetch('api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, language: a.language }) });
+    if (!r.ok) throw new Error('speech');
+    voice = new Audio(URL.createObjectURL(await r.blob()));
+    btn.dataset.playing = '1';
+    btn.innerHTML = '⏹ ' + T('listen_stop');
+    voice.onended = () => { voice = null; delete btn.dataset.playing; btn.innerHTML = listenLabel(); };
+    await voice.play();
+  } catch (e) {
+    voice = null; delete btn.dataset.playing; btn.innerHTML = listenLabel();
+    toast(T('listen_fail'), true);
+  }
 }
 
 async function pageAsk(view, _a, params) {
@@ -450,6 +520,7 @@ async function pageAsk(view, _a, params) {
     $('#thread').innerHTML = thread;
     $('#thread').scrollTop = 1e9;
     $$('#thread [data-wo]').forEach((b) => b.onclick = () => makeWO(+b.dataset.wo, b));
+    $$('#thread [data-say]').forEach((b) => b.onclick = () => sayAnswer(state.chat[+b.dataset.say].a, b));
     const la = [...state.chat].reverse().find((c) => c.a)?.a;
     $('#srcs').innerHTML = la ? (la.citations.length ? la.citations : la.sources.slice(0, 2)).map((c, i) => {
       const src = la.sources.find((s) => s.page === c.page && String(s.manual) === String(c.manual)) || {};
@@ -590,12 +661,14 @@ async function pageNew(view) {
       const red = r.status === 'red', yel = r.status === 'yellow';
       const col = red ? '#FF5B4A' : yel ? '#A6F4EA' : '#34DCC7';
       return `<div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--light)">${T('result_for', { m: r.id })}</div>
+      ${r.unknown_machine ? `<div class="note" style="background:rgba(166,244,234,.12);color:var(--mist)">${INFO}<span>${T('unknown_m', { m: r.id })}</span></div>` : ''}
       <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
         <svg role="img" aria-label="${pct(r.risk)}" width="128" height="128" viewBox="0 0 128 128" style="flex-shrink:0"><circle cx="64" cy="64" r="52" fill="none" stroke="rgba(166,244,234,.14)" stroke-width="13"/><circle cx="64" cy="64" r="52" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="${(327 * (1 - r.risk)).toFixed(1)}" transform="rotate(-90 64 64)" style="animation:ring 1s .3s var(--ease) both;filter:drop-shadow(0 0 8px ${col}99)"/><text x="64" y="72" text-anchor="middle" font-family="Bricolage Grotesque" font-size="30" font-weight="700" fill="#E8FFFB">${pct(r.risk)}</text></svg>
         <div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1"><span class="chip ${red ? 'red' : yel ? 'watch' : 'ok'}" style="align-self:flex-start">${red ? T('at_risk').toUpperCase() : yel ? T('watch').toUpperCase() : T('healthy').toUpperCase()}</span>
           <div class="num" style="font-size:24px">${esc(r.part)}</div>
           <div style="font-size:13px;color:var(--light);line-height:1.45">${r.rule_triggered && (r.model_risk ?? 0) < 0.69 ? T('rule_note') : T('model_note', { m: Math.round((r.model_risk || 0) * 100), r: r.rule_triggered ? '⚠' : T('ok') })}</div></div>
       </div>
+      ${red ? outlookHTML(r.risk) : ''}
       <div style="display:flex;flex-direction:column;gap:8px">${r.reasons.slice(0, 3).map((t, i) => `<div class="reason" style="animation-delay:${(0.3 + i * 0.06).toFixed(2)}s"><span style="width:9px;height:9px;border-radius:50%;background:${i === 0 && red ? '#FF5B4A' : '#A6F4EA'};margin-top:7px;flex-shrink:0;box-shadow:0 0 8px currentColor"></span><span>${esc(t)}</span></div>`).join('')}</div>
       <div style="flex:1;min-height:150px;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.2);border-radius:20px;padding:14px 16px">
         <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--light)"><span>${T('chart_new', { s: T('s_' + r.sensor) })}</span><span>${r.unit}</span></div>${resultChart(r)}</div>
@@ -774,7 +847,58 @@ async function pageAccuracy(view) {
       <div style="font-size:13px;color:var(--ink2);margin-top:auto">${T('part_ok', { p: (a.component_accuracy * 100).toFixed(1) })} · ROC-AUC ${a.roc_auc} · PR-AUC ${a.pr_auc}</div>
     </div>
   </section>
+  <section class="card savings" id="savings"></section>
   <div class="muted" style="font-size:12px;padding:0 6px">${T('spend', { u: s.gemini_usd, b: s.budget, g: s.gemini_calls, q: s.groq_calls })}</div>`;
+  drawSavings(a);
+}
+
+// "How soon, how sure" for a red machine, from what really happened in the 3-month test period.
+function outlookHTML(risk) {
+  const e = state.meta?.eta;
+  if (!e) return '';
+  const band = e.bands.find((b) => risk >= b.from && risk < b.to + 0.001) || e.bands[e.bands.length - 1];
+  const tens = Math.round(band.real_share * 10);
+  const sure = band.real_share >= 0.9 ? 'sure_hi' : band.real_share >= 0.6 ? 'sure_mid' : 'sure_lo';
+  const h = e.hours_left;
+  return `<div class="outlook"><div><small>${T('eta_l')}</small><b>${T('eta_v', { a: Math.round(h.p25), b: Math.round(h.p75), m: Math.round(h.median) })}</b></div>
+    <div><small>${T('sure_l')}</small><b>${T(sure)}</b><span>${T('sure_v', { n: tens })}</span></div></div>`;
+}
+
+// Rupee savings: every caught failure turns a surprise stop into a short planned repair.
+const SAVE_DEFAULTS = { rate: 50000, stop: 6, plan: 2, check: 2000 };
+function fmtRs(n) {
+  const v = Math.max(0, n);
+  if (v >= 1e7) return `Rs ${(v / 1e7).toFixed(v >= 1e8 ? 0 : 1)} ${T('crore')}`;
+  if (v >= 1e5) return `Rs ${(v / 1e5).toFixed(1)} ${T('lakh')}`;
+  return `Rs ${Math.round(v).toLocaleString('en-IN')}`;
+}
+function drawSavings(a) {
+  const box = $('#savings');
+  if (!box) return;
+  const v = { ...SAVE_DEFAULTS, ...JSON.parse(localStorage.getItem('savings') || '{}') };
+  const d = String(a.test).match(/\d{4}-\d{2}-\d{2}/g) || [];
+  const months = d.length >= 2 ? Math.max(1, (new Date(d[1]) - new Date(d[0])) / (30.44 * 864e5)) : 3;
+  const falseAlarms = a.confusion[0][1];
+  const gross = a.caught * Math.max(v.stop - v.plan, 0) * v.rate;
+  const net = gross - falseAlarms * v.check;
+  const perYear = net * 12 / months;
+  const field = (k, label, step) => `<label class="sv-in"><span>${label}</span><input type="number" min="0" step="${step}" value="${v[k]}" data-k="${k}"></label>`;
+  box.innerHTML = `
+    <div class="sv-head"><span style="width:56px;flex-shrink:0">${mascot('happy', 56)}</span><div><div class="eyebrow">${T('sv_eyebrow')}</div><h2>${T('sv_title')}</h2></div></div>
+    <div class="sv-body">
+      <div class="sv-inputs">${field('rate', T('sv_rate'), 10000)}${field('stop', T('sv_stop'), 1)}${field('plan', T('sv_plan'), 1)}${field('check', T('sv_check'), 500)}</div>
+      <div class="sv-out">
+        <div class="sv-big"><div class="num">${fmtRs(perYear)}</div><b>${T('sv_year')}</b></div>
+        <div class="sv-small"><span>${T('sv_machine')}</span><b>${fmtRs(perYear / 100)}</b></div>
+        <div class="sv-small"><span>${T('sv_test', { m: months.toFixed(0) })}</span><b>${fmtRs(net)}</b></div>
+        <div class="sv-math">${T('sv_math', { c: a.caught, h: Math.max(v.stop - v.plan, 0), r: fmtRs(v.rate), f: falseAlarms, k: fmtRs(v.check) })}</div>
+      </div>
+    </div>`;
+  box.querySelectorAll('input').forEach((inp) => inp.onchange = () => {
+    const next = { ...v, [inp.dataset.k]: Math.max(0, Number(inp.value) || 0) };
+    localStorage.setItem('savings', JSON.stringify(next));
+    drawSavings(a);
+  });
 }
 
 // ------------------------------------------------------------------ boot

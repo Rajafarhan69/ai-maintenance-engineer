@@ -19,7 +19,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from src import alerts, llm, workorders
-from src.config import MANUALS_DIR, PROCESSED_DIR, SENSORS
+from src.config import MANUALS_DIR, MODELS_DIR, PROCESSED_DIR, SENSORS
 from src.i18n import EXAMPLES, part, t
 from src.predictor import (
     COMPONENT_INFO, SENSOR_UNITS, get_predictor, live_predict, recent_telemetry, snapshot, test_features,
@@ -223,7 +223,8 @@ async def predict(request: Request):
                 "rule_triggered": bool(row["rule_risk"] > 0), "reasons": p.explain(row, lang=lang),
                 "sensor": sensor, "unit": SENSOR_UNITS[sensor], "limit": limits.get(sensor),
                 "history": [_num(v, 1) for v in h[sensor].tolist()] if len(h) else [],
-                "work_order": None, "alert": None}
+                "work_order": None, "alert": None,
+                "unknown_machine": mid not in set(hist["machineID"].unique())}
         try:
             from src.predictor import clean_new_rows
             nr = clean_new_rows(rows)
@@ -284,6 +285,20 @@ async def transcribe(request: Request):
     except Exception as e:
         return _err(f"Voice not understood: {e}", 502)
     return _ok({"text": text})
+
+
+async def speak(request: Request):
+    """The answer read aloud (MP3), in an Urdu voice for Urdu."""
+    b = await request.json()
+    text = str(b.get("text") or "").strip()
+    if not text:
+        return _err("Nothing to read")
+    try:
+        from src.speech import speak as tts
+        audio = await run_in_threadpool(tts, text, str(b.get("language") or "english"))
+    except Exception as e:
+        return _err(f"Could not make the audio: {e}", 502)
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 async def list_workorders(request: Request):
@@ -354,7 +369,14 @@ async def meta(request: Request):
     s = llm.spend_summary()
     return _ok({"examples": EXAMPLES[lang], "parts": {c: part(c, lang) for c in COMPONENT_INFO},
                 "spend": {"budget": s["gemini_budget_usd"], "gemini_usd": _num(s.get("gemini_usd", 0), 4),
-                          "gemini_calls": s.get("gemini_calls", 0), "groq_calls": s.get("groq_calls", 0)}})
+                          "gemini_calls": s.get("gemini_calls", 0), "groq_calls": s.get("groq_calls", 0)},
+                "eta": _eta()})
+
+
+def _eta() -> dict | None:
+    """Measured on the test period: hours left before real failures, and how often a red was real."""
+    f = MODELS_DIR / "eta.json"
+    return json.loads(f.read_text()) if f.exists() else None
 
 
 async def manual_pdf(request: Request):
@@ -407,6 +429,7 @@ site_routes = [
     Route("/api/predict", predict, methods=["POST"]),
     Route("/api/ask", ask_route, methods=["POST"]),
     Route("/api/transcribe", transcribe, methods=["POST"]),
+    Route("/api/speak", speak, methods=["POST"]),
     Route("/api/workorders", list_workorders, methods=["GET"]),
     Route("/api/workorders", create_workorder, methods=["POST"]),
     Route("/api/workorders/{wid}", update_workorder, methods=["PATCH", "POST"]),
