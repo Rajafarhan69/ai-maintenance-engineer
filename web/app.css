@@ -171,9 +171,15 @@ h2{margin:0;font-family:var(--display);font-size:21px;font-weight:700;letter-spa
 .step:hover{background:rgba(52,220,199,.08)}
 .step b{width:26px;height:26px;border-radius:9px;background:var(--aqua);color:var(--ink);font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .step span{flex:1;font-size:15px;line-height:1.5}
-.composer{display:flex;align-items:center;gap:10px;background:var(--mist);border-radius:99px;padding:7px 7px 7px 22px;box-shadow:0 0 0 6px rgba(52,220,199,.12)}
-.composer input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:600 15px var(--body);color:var(--ink)}
-.composer .mno{width:92px;border-left:1px solid var(--line);padding-left:10px}
+.composer{display:flex;align-items:flex-end;gap:10px;background:var(--mist);border-radius:30px;padding:7px 7px 7px 22px;box-shadow:0 0 0 6px rgba(52,220,199,.12)}
+.composer textarea{flex:1;min-width:0;align-self:center;border:0;outline:0;background:transparent;font:600 15px/1.45 var(--body);color:var(--ink);resize:none;padding:6px 0;max-height:132px;overflow-y:auto}
+.composer textarea::placeholder{color:var(--ink3);font-weight:500}
+.mno-pill{display:flex;align-items:center;gap:6px;height:48px;padding:0 6px 0 14px;border-radius:99px;background:#fff;border:1px solid var(--line);flex-shrink:0;cursor:text}
+.mno-pill span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.mno-pill input{width:44px;border:0;outline:0;background:transparent;font:800 16px var(--body);color:var(--ink);text-align:center}
+.mno-pill:focus-within{border-color:var(--sea);box-shadow:0 0 0 3px rgba(0,179,166,.18)}
+.ask-hint{font-size:13px;line-height:1.4;color:var(--light);padding:0 22px}
+@media (max-width:560px){.composer{flex-wrap:wrap;padding:8px 8px 8px 18px}.composer textarea{flex-basis:100%}.mno-pill{margin-right:auto}}
 .icon-btn{width:48px;height:48px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s,box-shadow .2s}
 .icon-btn:active{transform:scale(.94)}
 .icon-btn.rec{background:var(--red)!important;box-shadow:0 0 0 6px rgba(255,91,74,.25)}

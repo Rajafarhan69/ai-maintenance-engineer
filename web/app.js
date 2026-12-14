@@ -544,12 +544,12 @@ async function pageAsk(view, _a, params) {
       <form id="askForm" style="display:flex;flex-direction:column;gap:8px">
         <div class="composer">
           <label for="askQ" class="sr">${T('placeholder')}</label>
-          <input id="askQ" autocomplete="off" placeholder="${T('placeholder')}" value="${esc(preset)}">
-          <input id="askM" class="mno" inputmode="numeric" placeholder="${T('mno')}" aria-label="${T('mno')}" value="${esc(mno)}" style="border:0;border-left:1px solid var(--line);outline:0;background:transparent;font:700 14px var(--body);color:var(--ink);width:96px;padding-left:10px">
+          <textarea id="askQ" rows="1" dir="auto" autocomplete="off" placeholder="${T('placeholder')}">${esc(preset)}</textarea>
+          <label class="mno-pill" title="${T('mno')}"><span>${T('machine')}</span><input id="askM" inputmode="numeric" maxlength="4" placeholder="—" aria-label="${T('mno')}" value="${esc(mno)}"></label>
           <button type="button" class="icon-btn" id="mic" aria-label="${T('speak')}" style="background:#CFF3EC">${svgI('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 20, '#004D4D')}</button>
           <button class="icon-btn" aria-label="${T('send')}" style="background:var(--deep)">${svgI('<path d="M5 12h14M13 6l6 6-6 6"/>', 20, '#34DCC7', 2.6)}</button>
         </div>
-        <div id="askHint" style="font-size:12px;color:var(--light);padding-left:22px">${T('thinking_line')}</div>
+        <div id="askHint" class="ask-hint">${T('thinking_line')}</div>
       </form>
     </div>
     <aside class="side-col">
@@ -564,13 +564,17 @@ async function pageAsk(view, _a, params) {
   </section>`;
   draw();
   $$('[data-rl]').forEach((b) => b.onclick = () => { state.replyLang = b.dataset.rl || null; $$('[data-rl]').forEach((x) => x.classList.toggle('on', x === b)); });
-  $$('[data-q]').forEach((b) => b.onclick = () => { $('#askQ').value = b.dataset.q; $('#askQ').focus(); });
+  const q$ = $('#askQ');
+  const growQ = () => { q$.style.height = 'auto'; q$.style.height = Math.min(q$.scrollHeight, 132) + 'px'; };
+  q$.oninput = growQ;
+  q$.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#askForm').requestSubmit(); } };
+  $$('[data-q]').forEach((b) => b.onclick = () => { q$.value = b.dataset.q; growQ(); q$.focus(); });
   $('#askForm').onsubmit = async (e) => {
     e.preventDefault();
     const q = $('#askQ').value.trim(), m = $('#askM').value.trim();
     if (!q) return;
     const turn = { q, mno: m, loading: true };
-    state.chat.push(turn); $('#askQ').value = ''; draw();
+    state.chat.push(turn); q$.value = ''; growQ(); draw();
     try {
       turn.a = await api('api/ask', { method: 'POST', body: { question: q, machine_id: m || null, reply_language: state.replyLang } });
     } catch (err) { turn.err = err.message; }
@@ -604,14 +608,15 @@ async function pageAsk(view, _a, params) {
           const blob = new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' });
           const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm';
           const r = await api(`api/transcribe?name=voice.${ext}&lang=${state.lang}`, { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream' } });
-          $('#askQ').value = r.text; $('#askQ').focus();
+          q$.value = r.text; growQ(); q$.focus();
         } catch (err) { toast(err.message, true); }
         $('#askHint').textContent = T('thinking_line');
       };
       rec.start(); mic.classList.add('rec'); $('#askHint').textContent = T('listening');
     } catch { toast(T('mic_denied'), true); }
   };
-  if (preset) $('#askQ').focus();
+  growQ();
+  if (preset) q$.focus();
 }
 
 // ------------------------------------------------------------------ test new readings
