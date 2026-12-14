@@ -33,7 +33,12 @@ ANSWER_SYSTEM = """You are an experienced maintenance engineer helping a floor t
 Use ONLY the manual excerpts and machine records provided. Never invent page numbers.
 Write for a technician on the shop floor: short, clear, numbered, practical steps, safety first.
 Reply language: {lang_rule}
+If the message is NOT about a machine, equipment or maintenance problem (a greeting, small talk, "how are you",
+"I want to ask you something", a joke, an unrelated topic), set "is_maintenance" to false, make "answer" one or two
+warm, friendly sentences in the reply language that reply to what they said and invite them to describe what the
+machine is doing, and leave "steps", "quotes", "citations" empty and "safety" "".
 Return ONLY JSON with keys:
+  "is_maintenance": true if the message is about a machine or maintenance problem, else false,
   "answer": 1-2 sentence diagnosis in the reply language,
   "steps": list of 3-7 repair steps in the reply language (each step one short sentence; put the page reference at the end like "(ABB manual p.20)"),
   "quotes": list with one entry per step: the exact English sentence (at most 30 words) copied word for word from the manual excerpt that step is based on, or "" if the step does not come from a manual excerpt,
@@ -77,13 +82,15 @@ class Answer:
 # Greetings, thanks and goodbyes get a short friendly reply (no AI call, no manual search).
 _GREET = {"hi", "hii", "hello", "hey", "salam", "salaam", "assalam", "assalamualaikum", "aoa", "asalam",
           "o", "alaikum", "walaikum", "wa", "good", "morning", "evening", "afternoon",
-          "سلام", "السلام", "علیکم", "اسلام", "وعلیکم"}
+          "سلام", "السلام", "علیکم", "اسلام", "وعلیکم", "ہائی", "ہیلو", "ہائے", "ہیلو"}
 _THANKS = {"thanks", "thank", "thx", "shukriya", "shukria", "jazakallah", "شکریہ", "مہربانی"}
 _HOW = {"haal", "hal", "kaise", "kese", "kaisay", "kesy", "kaisi", "kaisa", "how", "حال", "کیسے", "کیسی", "کیسا"}
 _BYE = {"bye", "goodbye", "allah", "hafiz", "khuda", "khudahafiz", "allahhafiz", "اللہ", "حافظ", "خدا"}
 _FILLER = {"buddy", "bro", "ustad", "sir", "ji", "jee", "you", "u", "so", "much", "very", "ok", "okay",
            "there", "dear", "yaar", "bhai", "the", "ai", "engineer", "استاد", "جی", "بھائی", "آپ", "کا", "بہت",
-           "kya", "kia", "hai", "hain", "ho", "are", "aap", "ap", "chal", "raha", "rahe", "doing", "کیا", "ہے", "ہیں", "ہو"}
+           "kya", "kia", "hai", "hain", "ho", "are", "aap", "ap", "chal", "raha", "rahe", "doing", "کیا", "ہے", "ہیں", "ہو",
+           "tumhara", "tumhare", "tum", "apka", "aapka", "aapke", "your", "is", "everything", "sab", "theek", "thik",
+           "بڈی", "تمہارا", "تمہارے", "تم", "آپکا", "آپ", "یار", "سب", "ٹھیک"}
 _CHAT_REPLY = {
     "how": {
         "english": "I'm doing well, thanks for asking! I check all the machines every hour. Tell me what a machine is doing, and add its number if you know it.",
@@ -251,6 +258,12 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
         r = llm.generate(ANSWER_SYSTEM.format(lang_rule=LANG_RULES[language]), prompt,
                          json_mode=True, max_tokens=1400)
         data = llm.parse_json(r.text)
+        if data.get("is_maintenance") is False:
+            # Not about a machine: a friendly reply, no steps, no safety box, no pages, no work order.
+            reply = str(data.get("answer") or "").strip() or _CHAT_REPLY["greet"].get(language, _CHAT_REPLY["greet"]["english"])
+            return Answer(question=question, language=language, english=info["english"], answer=reply, steps=[],
+                          citations=[], machine_id=mid, provider=r.provider or prov1,
+                          cost_usd=cost1 + r.cost_usd, small_talk=True)
         valid = {(h.manual, h.page) for h in hits}
         found = data.get("answer_found", True) is not False and info.get("is_maintenance_question", True) is not False
         cites = [c for c in data.get("citations", []) if (c.get("manual"), int(c.get("page", -1))) in valid] if found else []

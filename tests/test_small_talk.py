@@ -9,7 +9,8 @@ from src import agent
     ("السلام علیکم", "greet"), ("thanks", "thanks"), ("thank you so much", "thanks"), ("shukriya bhai", "thanks"),
     ("bye", "bye"), ("Allah Hafiz", "bye"), ("ok bye", "bye"),
     ("KYA HAAL HAI", "how"), ("kaise ho bhai", "how"), ("how are you", "how"), ("aoa kya haal hai", "how"),
-    ("آپ کیسے ہیں", "how"),
+    ("آپ کیسے ہیں", "how"), ("ہائی بڈی کیا حال ہے تمہارا", "how"), ("hi buddy kya haal hai tumhara", "how"),
+    ("ہیلو استاد", "greet"),
 ])
 def test_small_talk_is_recognised(msg, kind):
     assert agent.small_talk_reply(msg, "english") == agent._CHAT_REPLY[kind]["english"]
@@ -21,6 +22,23 @@ def test_small_talk_is_recognised(msg, kind):
 ])
 def test_real_questions_are_not_small_talk(msg):
     assert agent.small_talk_reply(msg, "english") is None
+
+
+def test_chat_that_is_not_about_a_machine_gets_a_friendly_reply(monkeypatch):
+    import json
+
+    class FakeSearch:
+        def search(self, q, k=8):
+            return []
+
+    reply = {"is_maintenance": False, "answer": "Ji zaroor, poochiye! Machine kya kar rahi hai?",
+             "steps": ["Check the bearings (Grundfos p.31)"], "safety": "Wear PPE", "citations": []}
+    monkeypatch.setattr(agent, "get_search", lambda: FakeSearch())
+    monkeypatch.setattr(agent, "search_history", lambda *a, **k: [])
+    monkeypatch.setattr(agent.llm, "generate", lambda *a, **k: agent.llm.LLMResult(json.dumps(reply), "fake", 0.0))
+    a = agent.ask("ap se, mainne ek chiz tumase poochhani hai", reply_language="roman_urdu")
+    assert a.small_talk and a.answer == reply["answer"]
+    assert a.steps == [] and a.citations == [] and a.safety == "" and a.sources == []
 
 
 def test_small_talk_reply_needs_no_ai(monkeypatch):
