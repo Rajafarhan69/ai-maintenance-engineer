@@ -224,6 +224,22 @@ python -m pytest -q          # runs all checks
 - Every repair becomes a searchable work order, so **knowledge stays in the company** when senior technicians leave.
 - It runs on free or very cheap tools: about **US$0.003 per technician question**, and the prediction model needs no GPU.
 
+## FAQ for judges
+**How do I test it with new sensor readings?**
+Open **Test new readings**. Pick a ready example (for example "Vibration rising · machine 24"), type a few hours of readings, or upload a CSV such as [`docs/sample_new_rows.csv`](docs/sample_new_rows.csv). Column names can be upper-case or slightly different (`Vibration`, `RPM`, `machine_id`); extra columns are ignored. The machine gets a colour, the likely part and the reasons, and a red result creates a work order and an alert.
+
+**How does the language switch work?**
+The English / Roman Urdu / اردو switch in the side menu changes every page at once; Urdu also turns the layout right-to-left. Questions can be typed or spoken in any of the three, and the answer comes back in the language of the question. Voice in English or Roman Urdu mode is written in Roman Urdu; in Urdu mode, in Urdu script.
+
+**Why is the data from 2015?**
+It is the best free dataset with real recorded failures for 100 machines (hourly voltage, rpm, pressure and vibration, plus error, repair and failure logs). The model was trained on Jan–Jul, tuned on Aug–Sep and tested on Oct–Dec, which it never saw. A factory connects its own sensors in the same four columns.
+
+**What happens if the AI is offline?**
+Predictions never need the AI: they come from the trained model and safety limits. For questions, Gemini is tried first, then Groq, and if both fail the app answers straight from the manuals' troubleshooting tables, still with page numbers. Gemini spend has a hard cap of US$5.
+
+**Can I get a real alert on my phone?**
+Yes. Open **Get alerts**, scan the QR code (or tap the link) to join the "Ustad Alerts" WhatsApp group, then press **Send a test alert**. Your number is never shown on the site.
+
 ## Team
 **Techy Buddy** — a one-person team.
 
