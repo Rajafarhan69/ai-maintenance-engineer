@@ -27,7 +27,8 @@ function fmtTime(s, withDate = true) {
   const [d, t = '00:00'] = String(s).split(/[ T]/);
   const [y, m, dd] = d.split('-').map(Number);
   const hm = t.slice(0, 5);
-  return withDate ? `${dd} ${MONTHS[m - 1]} ${y}, ${hm}` : hm;
+  // the invisible marks keep "30 Dec 2015, 21:00" in order inside right-to-left Urdu text
+  return '⁦' + (withDate ? `${dd} ${MONTHS[m - 1]} ${y}, ${hm}` : hm) + '⁩';
 }
 const ICON = {
   floor: '<path d="M3 21V9l6 4V9l6 4V5l6 4v12z"/>',

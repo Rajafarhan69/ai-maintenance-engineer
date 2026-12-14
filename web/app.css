@@ -269,3 +269,7 @@ html[dir=rtl] .lang button{min-height:34px}
   .map .bay{display:none}
   .map .beacon .l{font-size:10px;padding:2px 6px}
 }
+
+/* decorative glows must never widen the page (in Urdu, right-to-left, they pushed it sideways on phones) */
+html,body{overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
