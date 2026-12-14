@@ -140,3 +140,15 @@ def test_sample_csv_for_judges_turns_red():
     assert row.machineID == 24
     assert row.status == "red"
     assert row.likely_component == "comp4"
+
+
+def test_dangerous_latest_reading_is_red_at_once():
+    # A judge types one or a few readings; older normal hours must not hide a reading past the danger line.
+    rows = pd.DataFrame([{"machineID": 30, "volt": 170, "rotate": 450, "pressure": v, "vibration": 40}
+                         for v in (140, 150, 160, 170)])
+    res = live_predict(rows)
+    r = res[res.updated_by_new_rows].iloc[0]
+    assert r.status == "red" and r.likely_component == "comp3"
+    assert "latest reading" in get_predictor().explain(r)[0]
+    calm = live_predict(pd.DataFrame([{"machineID": 40, "volt": 170, "rotate": 450, "pressure": 100, "vibration": 40}]))
+    assert calm[calm.updated_by_new_rows].iloc[0].status == "green"

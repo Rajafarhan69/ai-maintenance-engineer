@@ -26,6 +26,7 @@ Return ONLY JSON with keys:
   "search_query": short English query for searching motor/pump manuals' troubleshooting sections (symptoms, e.g. "motor overheats while running noisy operation"),
   "machine_id": integer machine number if mentioned else null,
   "component": one of "comp1","comp2","comp3","comp4" or null. comp1 = electrical supply / motor winding (voltage, overheating, breaker trips), comp2 = rotor & bearings (noise, speed drop, hot bearings), comp3 = pump seal / pressure system (pressure, flow, leaks), comp4 = coupling & alignment (vibration),
+  "equipment": "motor" if the problem is about the electric motor (winding, motor bearings, insulation, motor overheating, breaker), "pump" if about the pump (pressure, flow, seal, impeller, cavitation, priming), else null,
   "is_maintenance_question": true/false"""
 
 ANSWER_SYSTEM = """You are an experienced maintenance engineer helping a floor technician in a Pakistani factory.
@@ -35,7 +36,8 @@ Reply language: {lang_rule}
 Return ONLY JSON with keys:
   "answer": 1-2 sentence diagnosis in the reply language,
   "steps": list of 3-7 repair steps in the reply language (each step one short sentence; put the page reference at the end like "(ABB manual p.20)"),
-  "citations": list of {{"manual": "<manual title exactly as given>", "page": <int>}} for the excerpts you actually used,
+  "answer_found": true if the excerpts or records really answer the question, false if they do not (then say so briefly in "answer" and give no page references),
+  "citations": list of {{"manual": "<manual title exactly as given>", "page": <int>}} for the excerpts you actually used ([] if answer_found is false),
   "history_note": one sentence in the reply language about this machine's past repairs if records are given, else "",
   "likely_component": "comp1".."comp4" or null,
   "priority": "P1 - Critical" | "P2 - High" | "P3 - Normal",
@@ -69,15 +71,25 @@ class Answer:
     offline: bool = False
 
 
+MANUAL_OF = {"motor": "ABB Low Voltage Motors Manual", "pump": "Grundfos CR/CRI/CRN Pump Manual"}
+
+
+def _equipment_guess(text: str) -> str | None:
+    t = text.lower()
+    pump = any(w in t for w in ("pump", "پمپ", "impeller", "seal", "cavitation", "priming"))
+    motor = any(w in t for w in ("motor", "موٹر", "winding", "insulation", "breaker"))
+    return "pump" if pump and not motor else "motor" if motor and not pump else None
+
+
 def understand(question: str, language: str) -> tuple[dict, float, str]:
     if language == "english":
         base = {"english": question, "search_query": question,
                 "machine_id": extract_machine_id(question), "component": None,
-                "is_maintenance_question": True}
+                "is_maintenance_question": True, "equipment": _equipment_guess(question)}
     else:
         base = {"english": glossary_translate(question), "search_query": glossary_translate(question),
                 "machine_id": extract_machine_id(question), "component": None,
-                "is_maintenance_question": True}
+                "is_maintenance_question": True, "equipment": _equipment_guess(question + " " + glossary_translate(question))}
     try:
         r = llm.generate(UNDERSTAND_SYSTEM, f"Technician message:\n{question}", json_mode=True, max_tokens=300)
         data = llm.parse_json(r.text)
@@ -125,12 +137,18 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
     mid = machine_id if machine_id is not None else info.get("machine_id")
 
     search = get_search()
-    hits = search.search(info["search_query"], k=5)
+    hits = search.search(info["search_query"], k=8)
     # Also search with the raw English translation; merge without duplicates.
     if info["english"] != info["search_query"]:
         for h in search.search(info["english"], k=3):
             if all((h.manual, h.page, h.text[:50]) != (x.manual, x.page, x.text[:50]) for x in hits):
                 hits.append(h)
+    # A motor question should be answered from the motor manual, a pump question from the pump manual.
+    equip = info.get("equipment")
+    if equip in MANUAL_OF:
+        same = [h for h in hits if h.manual == MANUAL_OF[equip]]
+        if len(same) >= 2:
+            hits = same
     hits = sorted(hits, key=lambda h: -h.score)[:6]
 
     comp = info.get("component") if info.get("component") in COMPONENT_INFO else None
@@ -154,9 +172,12 @@ def ask(question: str, machine_id: int | None = None, machine_status: dict | Non
                          json_mode=True, max_tokens=1400)
         data = llm.parse_json(r.text)
         valid = {(h.manual, h.page) for h in hits}
-        cites = [c for c in data.get("citations", []) if (c.get("manual"), int(c.get("page", -1))) in valid]
-        if not cites and hits:
+        found = data.get("answer_found", True) is not False and info.get("is_maintenance_question", True) is not False
+        cites = [c for c in data.get("citations", []) if (c.get("manual"), int(c.get("page", -1))) in valid] if found else []
+        if not cites and hits and found:
             cites = [{"manual": hits[0].manual, "page": hits[0].page}]
+        if not found:
+            hits = []   # nothing in the manuals answers this, so show no pages
         steps = [str(s) for s in data.get("steps", []) if str(s).strip()]
         return Answer(
             question=question, language=language, english=info["english"],

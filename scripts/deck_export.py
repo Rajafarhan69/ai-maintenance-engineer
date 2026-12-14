@@ -161,6 +161,65 @@ def build_pptx(imgs: list, videos: list) -> None:
     prs.save(str(DOCS / "Pitch_Deck.pptx"))
 
 
+# Google Slides drops videos from an uploaded PowerPoint but plays animated GIFs, so this version uses one
+# looping GIF per slide: everything already on screen, with Ustad, the glow and the flowing parts moving.
+GIF_FPS = {1: 10, 2: 10, 3: 5, 4: 10, 5: 10}   # slide 3 is mostly screenshots: fewer frames keep it small
+GIF_LOOP_MS = {1: 8000, 2: 8000, 3: 15200, 4: 8000, 5: 8000}   # slide 3: four app screens, 3.8 s each
+
+
+def record_gifs(base: str) -> list:
+    import imageio_ffmpeg
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    out_dir = DOCS / "deck_gifs"
+    out_dir.mkdir(exist_ok=True)
+    out = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for i in range(1, 6):
+            pg = b.new_page(viewport={"width": 1920, "height": 1080})
+            pg.clock.install()
+            pg.goto(f"{base}web/deck.html?slide={i}")
+            pg.wait_for_load_state("networkidle")
+            pg.evaluate("document.fonts.ready")
+            pg.evaluate("document.querySelector('.hint').style.display='none'")
+            for _ in range(40):                       # play the entrance (4 s) without recording it
+                pg.clock.run_for(100)
+                pg.evaluate(_STEP_JS, 100)
+            tmp = Path(tempfile.mkdtemp())
+            step = 1000 // GIF_FPS[i]
+            for f in range(GIF_LOOP_MS[i] // step):
+                pg.clock.run_for(step)
+                pg.evaluate(_STEP_JS, step)
+                pg.screenshot(path=str(tmp / f"f{f:04d}.png"))
+            pg.close()
+            gif = out_dir / f"slide{i}.gif"
+            vf = "scale=1280:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"
+            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(GIF_FPS[i]), "-i", str(tmp / "f%04d.png"),
+                            "-filter_complex", vf if i != 3 else vf.replace("stats_mode=full", "stats_mode=diff").replace("dither=sierra2_4a", "dither=bayer:bayer_scale=4:diff_mode=rectangle"), "-loop", "0", str(gif)], check=True)
+            shutil.rmtree(tmp)
+            out.append(gif)
+            print(f"gif slide {i}: {gif.stat().st_size // 1024} KB")
+        b.close()
+    return out
+
+
+def google(base: str) -> None:
+    from lxml import etree
+    from pptx import Presentation
+    from pptx.util import Emu
+    gifs = record_gifs(base) if base != 'reuse/' else sorted((DOCS / 'deck_gifs').glob('slide*.gif'))
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)
+    ns = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+    for gif in gifs:
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        s.shapes.add_picture(str(gif), 0, 0, prs.slide_width, prs.slide_height)
+        trans = etree.fromstring('<p:transition xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" spd="slow"><p:fade/></p:transition>')
+        s._element.find(ns + "clrMapOvr").addnext(trans)
+    prs.save(str(DOCS / "Pitch_Deck_GoogleSlides.pptx"))
+    print("saved docs/Pitch_Deck_GoogleSlides.pptx")
+
+
 if __name__ == "__main__":
     cmd, base = sys.argv[1], sys.argv[2]
-    {"shots": shots, "export": export}[cmd](base if base.endswith("/") else base + "/")
+    {"shots": shots, "export": export, "google": google}[cmd](base if base.endswith("/") else base + "/")

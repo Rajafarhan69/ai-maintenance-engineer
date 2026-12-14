@@ -52,6 +52,9 @@ _TXT = {
     "limit": {"en": "{n} {v} {u} (3h avg) is {side} the {kind} limit {b}",
               "ru": "{n} {v} {u} (3 ghante ki average) {kind} limit {b} se {side} hai",
               "ur": "{n} {v} {u} (3 گھنٹے کی اوسط) {kind} حد {b} سے {side} ہے"},
+    "limit_now": {"en": "{n} {v} {u} (latest reading) is {side} the {kind} limit {b}",
+                  "ru": "{n} {v} {u} (taaza reading) {kind} limit {b} se {side} hai",
+                  "ur": "{n} {v} {u} (تازہ ریڈنگ) {kind} حد {b} سے {side} ہے"},
     "above": {"en": "above", "ru": "upar", "ur": "اوپر"},
     "below": {"en": "below", "ru": "neeche", "ur": "نیچے"},
     "danger": {"en": "danger", "ru": "khatre ki", "ur": "خطرے کی"},
@@ -119,7 +122,7 @@ class Predictor:
                                   ["red", "yellow"], "green")
         return out
 
-    def _limit_check(self, df: pd.DataFrame, lang: str = "en"):
+    def _limit_check(self, df: pd.DataFrame, lang: str = "en", suffix: str = "_3h"):
         limits = self.meta.get("limits", {})
         n = len(df)
         risk = np.zeros(n)
@@ -127,7 +130,7 @@ class Predictor:
         note = np.array([""] * n, dtype=object)
         sensor_to_comp = {v["sensor"]: k for k, v in COMPONENT_INFO.items()}
         for s, lim in limits.items():
-            v = df[f"{s}_3h"].to_numpy(dtype=float)
+            v = df[f"{s}{suffix}"].to_numpy(dtype=float)
             red = (v >= lim["red_high"]) | (v <= lim["red_low"])
             yellow = ~red & ((v >= lim["yellow_high"]) | (v <= lim["yellow_low"]))
             level = np.where(red, max(self.red + 0.05, 0.9), np.where(yellow, (self.yellow + self.red) / 2, 0.0))
@@ -138,7 +141,7 @@ class Predictor:
                 side = "above" if v[i] >= lim["yellow_high"] else "below"
                 bound = lim["red_high" if red[i] and side == "above" else "red_low" if red[i] else
                             "yellow_high" if side == "above" else "yellow_low"]
-                msg = _tx("limit", lang, n=SENSOR_NAMES_L.get(lang, SENSOR_NAMES)[s], v=f"{v[i]:.1f}",
+                msg = _tx("limit" if suffix == "_3h" else "limit_now", lang, n=SENSOR_NAMES_L.get(lang, SENSOR_NAMES)[s], v=f"{v[i]:.1f}",
                           u=SENSOR_UNITS[s], side=_tx(side, lang), kind=_tx("danger" if red[i] else "warning", lang),
                           b=f"{bound:.1f}")
                 note[i] = (note[i] + "; " if note[i] else "") + msg
@@ -154,6 +157,10 @@ class Predictor:
         reasons: list[str] = []
         comp = row.get("likely_component", "comp4")
         names = SENSOR_NAMES_L.get(lang, SENSOR_NAMES)
+        now = row.get("now_reading")
+        if isinstance(now, dict) and now:
+            note = self._limit_check(pd.DataFrame([now]), lang, suffix="")[2][0]
+            reasons.extend(note.split("; ") if note else [])
         if row.get("limit_breach"):
             if lang == "en":
                 reasons.extend(str(row["limit_breach"]).split("; "))
@@ -284,6 +291,22 @@ def live_predict(new_rows: pd.DataFrame | None = None) -> pd.DataFrame:
             logs["machines"] = pd.concat([logs["machines"], add], ignore_index=True)
     feat = build_features(tel, logs["errors"], logs["maint"], logs["machines"])
     latest = feat.sort_values("datetime").groupby("machineID").tail(1)
-    scored = get_predictor().score(latest).sort_values("machineID").reset_index(drop=True)
+    p = get_predictor()
+    scored = p.score(latest).sort_values("machineID").reset_index(drop=True)
     scored["updated_by_new_rows"] = scored["machineID"].isin(touched)
+    scored["now_reading"] = None
+    if touched:
+        # The 3-hour average can hide a reading the user just typed (older normal hours pull it down).
+        # A latest reading that is itself past a limit counts on its own, so a dangerous number shows at once.
+        last_new = nr.groupby("machineID").tail(1).set_index("machineID")
+        for i in scored.index[scored["updated_by_new_rows"]]:
+            vals = {s: float(last_new.loc[scored.at[i, "machineID"], s]) for s in SENSORS}
+            r, c, _ = p._limit_check(pd.DataFrame([vals]), suffix="")
+            if r[0] > 0:
+                scored.at[i, "now_reading"] = vals
+            if r[0] > scored.at[i, "risk"]:
+                scored.at[i, "risk"] = r[0]
+                scored.at[i, "rule_risk"] = max(float(scored.at[i, "rule_risk"]), float(r[0]))
+                scored.at[i, "likely_component"] = c[0]
+                scored.at[i, "status"] = p.status_of(r[0])
     return scored
