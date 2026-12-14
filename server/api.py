@@ -281,7 +281,7 @@ async def transcribe(request: Request):
         return _err("No audio")
     name = request.query_params.get("name", "voice.webm")
     try:
-        text = await run_in_threadpool(llm.transcribe, audio, name)
+        text = await run_in_threadpool(llm.transcribe, audio, name, _lang(request))
     except Exception as e:
         return _err(f"Voice not understood: {e}", 502)
     return _ok({"text": text})

@@ -159,15 +159,27 @@ def parse_json(text: str) -> dict:
 
 
 # ---------------- speech to text
-def transcribe(audio_bytes: bytes, filename: str = "audio.wav") -> str:
-    """Groq Whisper (free). Urdu speech comes back in Urdu script, English in English."""
+VOICE_HINT = {   # Whisper copies the writing style of its hint, so the hint is in the script we want back
+    "roman": "Yaar meri machine bohat garam ho rahi hai, motor se awaaz aa rahi hai. Pump ka pressure kam hai, "
+             "bearing check karun? Motor overheating, vibration, coupling.",
+    "urdu": "میری مشین بہت گرم ہو رہی ہے اور موٹر سے آواز آ رہی ہے۔ پمپ کا پریشر کم ہے، بیئرنگ چیک کروں؟",
+}
+
+
+def transcribe(audio_bytes: bytes, filename: str = "audio.wav", ui_lang: str = "en") -> str:
+    """Groq Whisper (free). With the app in Urdu, Urdu speech comes back in Urdu script; otherwise
+    Urdu/Hindustani speech comes back in Roman Urdu, and English stays English. Hindi letters never reach
+    the user: any Devanagari is turned into Roman Urdu."""
     from groq import Groq
+
+    from src.language import devanagari_to_roman
 
     if not secret("GROQ_API_KEY"):
         raise LLMUnavailable("Voice input needs GROQ_API_KEY")
     client = Groq(api_key=secret("GROQ_API_KEY"))
+    args = {"prompt": VOICE_HINT["urdu" if ui_lang == "ur" else "roman"]}
+    if ui_lang == "ur":
+        args["language"] = "ur"
     resp = client.audio.transcriptions.create(
-        file=(filename, audio_bytes), model=GROQ_WHISPER_MODEL, temperature=0.0,
-        prompt="Factory maintenance: motor, pump, bearing, vibration, garam, awaaz, pressure.",
-    )
-    return resp.text.strip()
+        file=(filename, audio_bytes), model=GROQ_WHISPER_MODEL, temperature=0.0, **args)
+    return devanagari_to_roman(resp.text.strip())

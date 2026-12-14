@@ -69,3 +69,71 @@ def glossary_translate(text: str) -> str:
 
 
 LANG_NAMES = {"english": "English", "urdu": "Urdu (Urdu script)", "roman_urdu": "Roman Urdu"}
+
+
+# Speech recognition sometimes writes Urdu/Hindustani speech in Hindi (Devanagari) letters. Pakistani users
+# write it in Roman Urdu, so Devanagari is turned into Roman Urdu letter by letter (offline, no AI cost).
+_DV_VOWELS = {"अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri", "ए": "e", "ऐ": "ai",
+              "ओ": "o", "औ": "au", "ऍ": "e", "ऑ": "o"}
+_DV_SIGNS = {"ा": "aa", "ि": "i", "ी": "i", "ु": "u", "ू": "oo", "ृ": "ri", "े": "e", "ै": "ai", "ो": "o",
+             "ौ": "au", "ॅ": "e", "ॉ": "o"}
+_DV_CONS = {"क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n", "च": "ch", "छ": "chh", "ज": "j", "झ": "jh",
+            "ञ": "n", "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n", "त": "t", "थ": "th", "द": "d",
+            "ध": "dh", "न": "n", "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m", "य": "y", "र": "r",
+            "ल": "l", "व": "w", "श": "sh", "ष": "sh", "स": "s", "ह": "h", "क़": "q", "ख़": "kh", "ग़": "gh",
+            "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f", "य़": "y"}
+_DV_NUKTA = {"क": "q", "ख": "kh", "ग": "gh", "ज": "z", "ड": "r", "ढ": "rh", "फ": "f"}
+_DV_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+_DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+
+
+def has_devanagari(text: str) -> bool:
+    return bool(_DEVANAGARI.search(text or ""))
+
+
+def _roman_word(word: str) -> str:
+    out, i, n = [], 0, len(word)
+    while i < n:
+        ch = word[i]
+        if ch in _DV_CONS:
+            sound = _DV_CONS[ch]
+            i += 1
+            if i < n and word[i] == "़":                       # nukta: k -> q, j -> z, ph -> f ...
+                sound = _DV_NUKTA.get(ch, sound)
+                i += 1
+            if i < n and word[i] in _DV_SIGNS:
+                out.append(sound + _DV_SIGNS[word[i]])
+                i += 1
+            elif i < n and word[i] == "्":                      # virama: no vowel
+                out.append(sound)
+                i += 1
+            elif i >= n:                                              # the last inherent "a" is not spoken
+                out.append(sound)
+            else:
+                out.append(sound + "a")
+        elif ch in _DV_VOWELS:
+            out.append(_DV_VOWELS[ch])
+            i += 1
+        elif ch in "ंँ":                                    # anusvara / chandrabindu: "m" before p/b/m
+            out.append("m" if i + 1 < n and word[i + 1] in "पफबभम" else "n")
+            i += 1
+        elif ch == "ः":
+            out.append("h")
+            i += 1
+        elif ch == "।":                                          # danda
+            out.append(".")
+            i += 1
+        else:
+            out.append(ch)
+            i += 1
+    roman = "".join(out)
+    if len(roman) > 2 and roman.endswith("aa"):                       # kyaa -> kya, kaa -> ka
+        roman = roman[:-1]
+    return roman
+
+
+def devanagari_to_roman(text: str) -> str:
+    """'यार मेरी मशीन बहुत गरम है' -> 'yaar meri mashin bahut garam hai'."""
+    if not has_devanagari(text):
+        return text
+    return re.sub(r"[ऀ-ॿ]+", lambda m: _roman_word(m.group(0)), text).translate(_DV_DIGITS)

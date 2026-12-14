@@ -602,7 +602,7 @@ async function pageAsk(view, _a, params) {
         try {
           const blob = new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' });
           const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm';
-          const r = await api(`api/transcribe?name=voice.${ext}`, { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream' } });
+          const r = await api(`api/transcribe?name=voice.${ext}&lang=${state.lang}`, { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream' } });
           $('#askQ').value = r.text; $('#askQ').focus();
         } catch (err) { toast(err.message, true); }
         $('#askHint').textContent = T('thinking_line');

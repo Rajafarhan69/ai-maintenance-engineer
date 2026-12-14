@@ -26,3 +26,35 @@ def test_speak_joins_audio(monkeypatch):
     audio = speech.speak("پہلا جملہ۔ " * 40, "urdu")
     assert audio == b"ID3" * len(calls) and len(calls) > 1
     assert all(tl == "ur" for _, tl in calls)
+
+
+def test_hindi_letters_become_roman_urdu():
+    from src.language import devanagari_to_roman, has_devanagari
+    out = devanagari_to_roman("यार मेरी मशीन बहुत गरम हो रही है, क्या चेक करूँ?")
+    assert out.startswith("yaar meri mashin bahut garam ho rahi hai")
+    assert "kya" in out and not has_devanagari(out)
+    assert devanagari_to_roman("motor garam hai") == "motor garam hai"          # Roman stays as it is
+    assert devanagari_to_roman("موٹر گرم ہے") == "موٹر گرم ہے"                  # Urdu script stays as it is
+
+
+def test_voice_follows_app_language(monkeypatch):
+    import sys
+    import types
+
+    from src import llm
+    seen = {}
+
+    class FakeGroq:
+        def __init__(self, **kw):
+            self.audio = types.SimpleNamespace(transcriptions=types.SimpleNamespace(create=self.create))
+
+        def create(self, **kw):
+            seen.update(kw)
+            return types.SimpleNamespace(text="यार मोटर गरम है")
+
+    monkeypatch.setitem(sys.modules, "groq", types.SimpleNamespace(Groq=FakeGroq))
+    monkeypatch.setattr(llm, "secret", lambda k: "x")
+    assert llm.transcribe(b"a", "v.webm", "ru") == "yaar motar garam hai"
+    assert "language" not in seen and seen["prompt"].startswith("Yaar")
+    llm.transcribe(b"a", "v.webm", "ur")
+    assert seen["language"] == "ur"
