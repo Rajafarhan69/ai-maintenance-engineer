@@ -35,8 +35,10 @@ if __name__ == "__main__":
         components.html(
             """<script>
             try {
-              // Run in the Streamlit page itself (same origin), so the sandboxed iframe can't block it.
-              window.parent.eval("location.replace(new URL('ui/', location.href).href)");
+              // Run in the Streamlit page itself (same origin), so the sandboxed iframe can't block it, and move
+              // the whole tab: Streamlit Cloud keeps its own frame hidden until the Streamlit page says it's
+              // ready, so going there inside that frame would leave visitors looking at a spinner.
+              window.parent.eval("(window.top || window).location.replace(new URL('ui/', location.href).href)");
             } catch (e) {}
             </script>""",
             height=0,
