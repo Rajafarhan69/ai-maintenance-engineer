@@ -4,7 +4,9 @@ name: Keep the live app awake
 # browser every 2 hours (and wakes it if needed), so judges never see the sleep screen.
 on:
   schedule:
-    - cron: "23 */2 * * *"
+    # Every hour (GitHub may skip or delay some scheduled runs, so a short gap leaves room for that).
+    # If visitors would not see the app, the run fails and GitHub emails the repository owner.
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -28,6 +28,16 @@ def page_has(page, text: str) -> bool:
     return False
 
 
+def shows_app(page) -> bool:
+    """True only when a visitor can SEE the app: the tab itself is on the web app and its menu is visible.
+    (Text inside a hidden frame does not count: on 14 Dec 2026 the app loaded inside Streamlit Cloud's
+    hidden frame and visitors saw a white page with a spinner, while a frame search said all was fine.)"""
+    try:
+        return "/ui/" in page.url and page.main_frame.get_by_text(READY_TEXT, exact=False).first.is_visible()
+    except Exception:
+        return False
+
+
 def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -35,7 +45,7 @@ def main() -> int:
         page.goto(URL, wait_until="domcontentloaded", timeout=120_000)
         start, woke = time.time(), False
         while time.time() - start < TIMEOUT_S:
-            if page_has(page, READY_TEXT):
+            if shows_app(page):
                 print(f"App is awake and the interface loaded in {time.time() - start:.0f}s"
                       + (" (it was asleep; woke it up)" if woke else ""))
                 page.wait_for_timeout(5_000)  # stay a moment, like a real visitor
@@ -53,9 +63,11 @@ def main() -> int:
                     except Exception:
                         pass
             page.wait_for_timeout(5_000)
+        page_url = page.url
         page.screenshot(path="keep_awake_failed.png", full_page=True)
         browser.close()
-    print(f"The interface did not load within {TIMEOUT_S}s", file=sys.stderr)
+    print(f"Visitors would NOT see the app: it did not show within {TIMEOUT_S}s (page: {page_url})",
+          file=sys.stderr)
     return 1
 
 
